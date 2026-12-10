@@ -1,20 +1,25 @@
 #!/usr/bin/env python3
-"""Macht aus den Gold-Rohbildern (art/gold/*.png, Antigravity/Nano Banana,
-Magenta-Hintergrund) die Texturen des Optionsfensters: Media/Gold/<name>.tga,
-Seiten als Zweierpotenz, dazu Options/GoldArt.lua mit den Massen.
+"""Macht aus den Gold-Rohbildern (~/Bilder/ForeverGold/*.png, Antigravity mit
+Nano Banana Pro 3, Magenta-Hintergrund; Auftrag und Liste liegen dort) die
+Texturen des Optionsfensters eines Forever-Addons: <Addon>/Media/Gold/<name>.tga,
+Seiten als Zweierpotenz, dazu <Addon>/Options/GoldArt.lua mit den Massen.
+Werkzeug fuer alle Forever-Addons, es liegt nur hier.
+
+    tools/make_gold [--out <Addon-Ordner>] [Symbol ...]
+    (Standard: dieses Addon; Symbole: Namen aus ICONS, z. B. IconGeneral)
 
 Jede Textur liegt in doppelter Bildschirmgroesse vor (SCALE_UI = 0.5): ein
 Rand von 20 Textur-Pixeln wird im Spiel 10 px breit gezeichnet.
 Teile mit Rand werden als 9-Slice gezeichnet (Ecken fest, Kanten und Mitte
 gestreckt); l/r/t/b sind die Raender in Textur-Pixeln."""
+import argparse
 import os
 import numpy as np
 from PIL import Image, ImageFilter
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(HERE, "art", "gold")
-OUT = os.path.join(HERE, "Media", "Gold")
-LUA = os.path.join(HERE, "Options", "GoldArt.lua")
+SRC = os.path.expanduser("~/Bilder/ForeverGold")
+OUT = LUA = None   # aus --out
 MAGENTA = np.array([255.0, 0.0, 255.0])
 
 
@@ -103,8 +108,41 @@ def background(name, src, brightness, size=256):
     ART[name] = dict(w=size, h=size, tw=size, th=size, l=0, r=0, t=0, b=0)
 
 
+# Symbole: Name -> Rohbild (Nummer aus grafik-liste.md).
+ICONS = {
+    "IconGeneral": "23", "IconDisplay": "24", "IconHide": "25", "IconSizes": "26", "IconPosition": "27",
+    "IconBars": "28", "IconPortrait": "29", "IconText": "30", "IconAuras": "31", "IconStatus": "32",
+    "IconCastbar": "33", "IconPlayer": "34", "IconTarget": "35", "IconTargetTarget": "36", "IconPet": "37",
+    "IconFocus": "38", "IconParty": "39", "IconRaid": "40", "IconBackground": "41", "IconBorder": "42",
+    "IconShadow": "43", "IconFading": "44", "IconSpacing": "45", "IconScale": "46", "IconColors": "47",
+    "IconTheme": "48", "IconProfiles": "49", "IconShare": "50", "IconReset": "51", "IconMinimap": "52",
+    "IconKey": "53", "IconCombat": "54", "IconDungeon": "55", "IconQuest": "56", "IconMap": "57",
+    "IconMail": "58", "IconLanguage": "59", "IconSearch": "60", "IconWhisper": "61", "IconIgnore": "62",
+    "IconButtons": "63", "IconLayout": "64", "IconWarning": "65", "IconReport": "66", "IconBreakdown": "67",
+    "IconWindows": "68", "IconLevel": "69", "IconReputation": "70", "IconProfessions": "71",
+    "IconNumbers": "72", "IconWeights": "73", "IconLoot": "74", "IconConsumables": "75",
+    "IconOpacity": "76", "IconLock": "77", "IconUnlock": "78", "IconTest": "79", "IconCopy": "80",
+    "IconSpeed": "81", "IconAdvanced": "82", "IconMemory": "83", "IconWheel": "84", "IconBlizzard": "85",
+}
+BUFF_WHEEL_ICONS = ["IconGeneral", "IconSizes", "IconKey", "IconOpacity", "IconWheel"]
+
+
 def main():
+    global OUT, LUA
+    args = argparse.ArgumentParser()
+    args.add_argument("--out", default=HERE)
+    args.add_argument("icons", nargs="*")
+    a = args.parse_args()
+    icons = a.icons or (BUFF_WHEEL_ICONS if os.path.abspath(a.out) == HERE else [])
+    unknown = [i for i in icons if i not in ICONS]
+    if unknown:
+        raise SystemExit("unbekannte Symbole: " + ", ".join(unknown))
+    OUT = os.path.join(a.out, "Media", "Gold")
+    LUA = os.path.join(a.out, "Options", "GoldArt.lua")
     os.makedirs(OUT, exist_ok=True)
+    for old in os.listdir(OUT):
+        if old.endswith(".tga"):
+            os.remove(os.path.join(OUT, old))
     # Fensterrahmen: Ecken mit Ranken bis 140 px, Rand 40 px dick, innen leer.
     save("Frame", hole(keyed("01"), 44), width=360, margins=(140, 140, 140, 140))
     save("TitleBar", keyed("02"), height=30, margins=(24, 130, 0, 0))
@@ -128,14 +166,13 @@ def main():
     save("ScrollTrack", track, width=8, margins=(0, 0, 40, 40))
     save("ScrollThumb", thumb, width=8, margins=(0, 0, 40, 40))
     save("NavOrnament", keyed("B5"), width=110)
-    for name, src in (("IconGeneral", "23"), ("IconSizes", "26"), ("IconKey", "53"),
-                      ("IconOpacity", "76"), ("IconWheel", "84")):
-        save(name, keyed(src), height=18)
+    for name in icons:
+        save(name, keyed(ICONS[name]), height=18)
     background("Background", "B2", 1.15)
     background("NavBackground", "B2", 0.8)
 
     with open(LUA, "w") as f:
-        f.write("-- Erzeugt von tools/make_gold, nicht von Hand aendern.\n")
+        f.write("-- Erzeugt von ForeverBuffWheel/tools/make_gold, nicht von Hand aendern.\n")
         f.write("local _, ns = ...\nns.GoldArt = {\n")
         for name in sorted(ART):
             a = ART[name]

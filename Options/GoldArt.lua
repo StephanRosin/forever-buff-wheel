@@ -1,4 +1,4 @@
--- Erzeugt von tools/make_gold, nicht von Hand aendern.
+-- Erzeugt von ForeverBuffWheel/tools/make_gold, nicht von Hand aendern.
 local _, ns = ...
 ns.GoldArt = {
     Background = { w = 256, h = 256, tw = 256, th = 256, l = 0, r = 0, t = 0, b = 0 },
