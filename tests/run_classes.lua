@@ -114,11 +114,11 @@ for _, r in ipairs(races) do
         end
     end
 end
-check("Porträts: 80 Pfade", count, 80)
+check("Porträts: 144 Pfade", count, 144)
 check("Porträts: alle Dateien da", table.concat(missing, ", "), "")
 check("Porträt Untoter (neuer Name)", ns.PortraitPath("Undead", "PRIEST", 3), ns.PortraitPath("Scourge", "PRIEST", 3))
 check("Porträt weiblich", ns.PortraitPath("Scourge", "PRIEST", 3):sub(-1), "f")
-check("kein Porträt: Gnom-Priester", ns.PortraitPath("Gnome", "PRIEST", 2), nil)
+check("Gnom-Priester (Forever)", ns.PortraitPath("Gnome", "PRIEST", 3) ~= nil, true)
 check("kein Porträt: fremde Rasse", ns.PortraitPath("BloodElf", "MAGE", 2), nil)
 
 print(("Klassen: %d ok, %d fehlgeschlagen"):format(pass, fail))

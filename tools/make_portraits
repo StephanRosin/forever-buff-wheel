@@ -1,58 +1,91 @@
 #!/usr/bin/env python3
-"""Schneidet art/portraits-sheet.jpeg (10 x 8 Felder, je Rasse/Klasse erst
-maennlich, dann weiblich, Reihenfolge wie COMBOS) in Media/Portraits/
-<Rasse>_<KLASSE>_<m|f>.tga: rund, Klassen-Abzeichen unten rechts, Rest
-durchsichtig. Rassen heissen wie das zweite Ergebnis von UnitRace."""
+"""Schneidet die Porträt-Blätter in Media/Portraits/<Rasse>_<KLASSE>_<m|f>.tga:
+rund, Klassen-Abzeichen unten rechts, Rest durchsichtig. Je Blatt ein
+gleichmässiges Raster, je Kombination erst männlich, dann weiblich.
+Rassen heissen wie das zweite Ergebnis von UnitRace.
+
+art/portraits-sheet.jpeg:  die 40 Classic-Kombinationen (10 x 8 Felder)
+art/portraits-sheet2.jpeg: die übrigen 32, die WoW Forever erlaubt (8 x 8)"""
 import os
 from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SHEET = os.path.join(HERE, "art", "portraits-sheet.jpeg")
 OUT = os.path.join(HERE, "Media", "Portraits")
-COLS, ROWS = 10, 8
 SIZE = 128              # im Spiel hoechstens ~100 px gross
 SUPER = 4               # Kantenglaettung der Maske
-# Lage im Feld (227 px), am Blatt vermessen: Porträtkreis und Abzeichen.
-PORTRAIT = (113.5, 114.5, 100)
-BADGE = (186.5, 188.0, 30)
-CROP = (9, 10, 219, 220)  # Quadrat um beide Kreise
-
-COMBOS = [(race, cls) for race, classes in [
-    ("Human",    "WARRIOR PALADIN ROGUE PRIEST MAGE WARLOCK"),
-    ("Dwarf",    "WARRIOR PALADIN HUNTER ROGUE PRIEST"),
-    ("NightElf", "WARRIOR HUNTER ROGUE PRIEST DRUID"),
-    ("Gnome",    "WARRIOR ROGUE MAGE WARLOCK"),
-    ("Orc",      "WARRIOR HUNTER ROGUE SHAMAN WARLOCK"),
-    ("Scourge",  "WARRIOR ROGUE PRIEST MAGE WARLOCK"),
-    ("Tauren",   "WARRIOR HUNTER SHAMAN DRUID"),
-    ("Troll",    "WARRIOR HUNTER ROGUE PRIEST SHAMAN MAGE"),
-] for cls in classes.split()]
-assert len(COMBOS) * 2 == COLS * ROWS, len(COMBOS)
 
 
-def mask():
-    w = (CROP[2] - CROP[0]) * SUPER
+def combos(spec):
+    return [(race, cls) for race, classes in spec for cls in classes.split()]
+
+
+# Lage im Feld am Blatt vermessen: Porträtkreis und Abzeichen (x, y, Radius)
+# und das Quadrat um beide; beim zweiten Blatt im selben Verhältnis.
+SHEETS = [
+    dict(file="portraits-sheet.jpeg", cols=10, rows=8,
+         portrait=(113.5, 114.5, 100), badge=(186.5, 188.0, 30), crop=(9, 10, 219, 220),
+         combos=combos([
+             ("Human",    "WARRIOR PALADIN ROGUE PRIEST MAGE WARLOCK"),
+             ("Dwarf",    "WARRIOR PALADIN HUNTER ROGUE PRIEST"),
+             ("NightElf", "WARRIOR HUNTER ROGUE PRIEST DRUID"),
+             ("Gnome",    "WARRIOR ROGUE MAGE WARLOCK"),
+             ("Orc",      "WARRIOR HUNTER ROGUE SHAMAN WARLOCK"),
+             ("Scourge",  "WARRIOR ROGUE PRIEST MAGE WARLOCK"),
+             ("Tauren",   "WARRIOR HUNTER SHAMAN DRUID"),
+             ("Troll",    "WARRIOR HUNTER ROGUE PRIEST SHAMAN MAGE"),
+         ])),
+    dict(file="portraits-sheet2.jpeg", cols=8, rows=8,
+         portrait=(127.5, 127.5, 112), badge=(209.5, 209.5, 33.6), crop=(10, 10, 245, 245),
+         combos=combos([
+             ("Gnome",    "PRIEST"),
+             ("Human",    "HUNTER SHAMAN DRUID"),
+             ("Dwarf",    "SHAMAN MAGE WARLOCK DRUID"),
+             ("NightElf", "PALADIN SHAMAN MAGE WARLOCK"),
+             ("Gnome",    "PALADIN HUNTER SHAMAN DRUID"),
+             ("Orc",      "PALADIN PRIEST MAGE DRUID"),
+             ("Scourge",  "PALADIN HUNTER SHAMAN DRUID"),
+             ("Tauren",   "PALADIN ROGUE PRIEST MAGE WARLOCK"),
+             ("Troll",    "PALADIN WARLOCK DRUID"),
+         ])),
+]
+
+
+def mask(sheet):
+    x0, y0, x1, y1 = sheet["crop"]
+    w = (x1 - x0) * SUPER
     m = Image.new("L", (w, w), 0)
     d = ImageDraw.Draw(m)
-    for cx, cy, r in (PORTRAIT, BADGE):
-        x, y = (cx - CROP[0]) * SUPER, (cy - CROP[1]) * SUPER
+    for cx, cy, r in (sheet["portrait"], sheet["badge"]):
+        x, y = (cx - x0) * SUPER, (cy - y0) * SUPER
         d.ellipse((x - r * SUPER, y - r * SUPER, x + r * SUPER, y + r * SUPER), fill=255)
     return m.resize((SIZE, SIZE), Image.LANCZOS)
 
 
+def cut(sheet):
+    img = Image.open(os.path.join(HERE, "art", sheet["file"])).convert("RGB")
+    cols, rows = sheet["cols"], sheet["rows"]
+    assert len(sheet["combos"]) * 2 == cols * rows, sheet["file"]
+    cw, ch = img.width / cols, img.height / rows
+    alpha = mask(sheet)
+    x0, y0, x1, y1 = sheet["crop"]
+    for n in range(cols * rows):
+        race, cls = sheet["combos"][n // 2]
+        x, y = int((n % cols) * cw), int((n // cols) * ch)
+        cell = img.crop((x + x0, y + y0, x + x1, y + y1))
+        out = cell.resize((SIZE, SIZE), Image.LANCZOS).convert("RGBA")
+        out.putalpha(alpha)
+        out.save(os.path.join(OUT, "%s_%s_%s.tga" % (race, cls, "mf"[n % 2])))
+    return cols * rows
+
+
 def main():
-    sheet = Image.open(SHEET).convert("RGB")
-    cw, ch = sheet.width / COLS, sheet.height / ROWS
-    alpha = mask()
     os.makedirs(OUT, exist_ok=True)
-    for n in range(COLS * ROWS):
-        race, cls = COMBOS[n // 2]
-        x, y = int((n % COLS) * cw), int((n // COLS) * ch)
-        cell = sheet.crop((x + CROP[0], y + CROP[1], x + CROP[2], y + CROP[3]))
-        img = cell.resize((SIZE, SIZE), Image.LANCZOS).convert("RGBA")
-        img.putalpha(alpha)
-        img.save(os.path.join(OUT, "%s_%s_%s.tga" % (race, cls, "mf"[n % 2])))
-    print("%d Porträts nach %s" % (COLS * ROWS, OUT))
+    seen = set()
+    for sheet in SHEETS:
+        for c in sheet["combos"]:
+            assert c not in seen, c
+            seen.add(c)
+    print("%d Porträts nach %s" % (sum(cut(s) for s in SHEETS), OUT))
 
 
 if __name__ == "__main__":
