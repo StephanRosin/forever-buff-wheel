@@ -503,6 +503,10 @@ SlashCmdList["FOREVERBUFFWHEEL"] = function(msg)
     if msg == "status" then
         BuildVisible()
         Say(L.STATUS_KEY:format(ns.BindingKey() or L.KEY_NONE))
+        local race, class, sex = select(2, UnitRace("player")), select(2, UnitClass("player")), UnitSex("player")
+        local path = ns.PortraitPath(race, class, sex)
+        Say(path and L.STATUS_PORTRAIT:format(path:match("[^\\]+$"))
+            or L.STATUS_NO_PORTRAIT:format(tostring(race), tostring(class)))
         Say(L.STATUS_COUNT:format(#visible, tostring(ns.Fallback() or "-")))
         for _, e in ipairs(visible) do
             Say(("  %s  (%s)  %s"):format(e.label, ns.SlotLabel(e.ring .. e.angle),
