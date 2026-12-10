@@ -13,7 +13,7 @@ local ui = ns.ui
 local Wheel = {}
 ns.Wheel = Wheel
 
-local frame, backdrop, nameText
+local frame, backdrop, nameText, portrait
 local slices = {}          -- wiederverwendete Icon-Frames
 local shown = {}           -- aktuell sichtbare Eintraege
 local elapsedTotal = 0
@@ -114,6 +114,8 @@ local function Build()
     backdrop:SetAlpha(ui.backdropAlpha)
     Wheel:SetBackdropStyle(ui.backdropStyle)
 
+    portrait = frame:CreateTexture(nil, "ARTWORK")
+    portrait:SetPoint("CENTER")
     nameText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     for i = 1, #ns.defaults do
         slices[i] = CreateSlice(frame)
@@ -173,6 +175,19 @@ function Wheel:Open(entries, cx, cy)
         nameText:SetWidth(0)
     end
     nameText:SetText("")
+
+    -- Porträt in der Mitte, so gross wie der Platz innerhalb des inneren Rings.
+    local size = math.min(ui.portraitMax, 2 * (ui.radius - ui.iconSelected / 2) - 12)
+    local path = ui.portrait and size > 0 and ns.PortraitPath(select(2, UnitRace("player")),
+        select(2, UnitClass("player")), UnitSex("player"))
+    if path then
+        portrait:SetTexture(path)
+        portrait:SetSize(size, size)
+        portrait:SetAlpha(1)
+        portrait:Show()
+    else
+        portrait:Hide()
+    end
     frame:SetAlpha(0)
     frame:Show()
     self:Update(0, nil)
@@ -233,6 +248,8 @@ function Wheel:Update(elapsed, index)
     if index ~= highlighted then
         highlighted = index
         local e = index and shown[index]
+        -- Ein Name in der Mitte steht ueber dem Porträt: das tritt dann zurueck.
+        portrait:SetAlpha((e and ui.namePosition == "center") and 0.25 or 1)
         if e then
             nameText:SetText(e.label or e.spell or "")
             if e.usable == false then

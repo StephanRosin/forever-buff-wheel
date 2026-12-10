@@ -58,6 +58,7 @@ ns.On("PLAYER_LOGIN", function()
     end
     if db.backdropStyle then ui.backdropStyle = db.backdropStyle end
     if db.namePosition then ui.namePosition = db.namePosition end
+    if db.portrait ~= nil then ui.portrait = db.portrait end
 
     local spec = {
         { type = "tab", label = "TAB_GENERAL" },
@@ -81,6 +82,9 @@ ns.On("PLAYER_LOGIN", function()
           end,
           get = function() return ui.namePosition end,
           set = function(v) ui.namePosition = v; db.namePosition = v end },
+        { type = "check", label = "OPT_PORTRAIT",
+          get = function() return ui.portrait end,
+          set = function(v) ui.portrait = v; db.portrait = v end },
         { type = "header", label = "OPT_BACKDROP" },
         slider("backdropAlpha", "OPT_BACKDROP_ALPHA", 0, 100, 100),
         { type = "check", label = "OPT_BACKDROP_MASK",

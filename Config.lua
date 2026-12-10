@@ -173,7 +173,31 @@ ns.ui = {
     -- "none"    = kein Hintergrund
     backdropStyle = "mask",
     namePosition  = "below",   -- "below" = unter dem Rad, "center" = in der Mitte
+    portrait      = true,      -- Porträt von Rasse/Klasse in der Mitte
+    portraitMax   = 100,       -- groesser wirkt das 128-px-Bild unscharf
 }
+
+-- Porträts aus tools/make_portraits: je Rasse (wie UnitRace) die Classic-Klassen.
+local PORTRAITS = {
+    Human    = " WARRIOR PALADIN ROGUE PRIEST MAGE WARLOCK ",
+    Dwarf    = " WARRIOR PALADIN HUNTER ROGUE PRIEST ",
+    NightElf = " WARRIOR HUNTER ROGUE PRIEST DRUID ",
+    Gnome    = " WARRIOR ROGUE MAGE WARLOCK ",
+    Orc      = " WARRIOR HUNTER ROGUE SHAMAN WARLOCK ",
+    Scourge  = " WARRIOR ROGUE PRIEST MAGE WARLOCK ",
+    Tauren   = " WARRIOR HUNTER SHAMAN DRUID ",
+    Troll    = " WARRIOR HUNTER ROGUE PRIEST SHAMAN MAGE ",
+}
+
+-- Pfad zum Porträt oder nil, wenn es fuer die Kombination keines gibt.
+-- sex wie UnitSex: 3 = weiblich.
+function ns.PortraitPath(race, class, sex)
+    if race == "Undead" then race = "Scourge" end   -- neuere Clients
+    local list = PORTRAITS[race or ""]
+    if not (list and class and list:find(" " .. class .. " ", 1, true)) then return nil end
+    return ("Interface\\AddOns\\%s\\Media\\Portraits\\%s_%s_%s"):format(
+        ADDON, race, class, sex == 3 and "f" or "m")
+end
 
 -- Kontoweite Einstellungen. Locale.lua erwartet ns.AccountDB.
 function ns.AccountDB()

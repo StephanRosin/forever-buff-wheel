@@ -98,5 +98,28 @@ for class, list in pairs(ns.classBuffs) do
 end
 check("Klassenlisten gueltig", table.concat(bad, ", "), "")
 
+-- Porträts: jeder Pfad zeigt auf eine Datei, Lücken ergeben nil
+local races = { "Human", "Dwarf", "NightElf", "Gnome", "Orc", "Scourge", "Tauren", "Troll" }
+local classes = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
+local count, missing = 0, {}
+for _, r in ipairs(races) do
+    for _, c in ipairs(classes) do
+        for _, sex in ipairs({ 2, 3 }) do
+            local path = ns.PortraitPath(r, c, sex)
+            if path then
+                count = count + 1
+                local file = ADDONDIR .. "/" .. path:gsub("^Interface\\AddOns\\ForeverBuffWheel\\", ""):gsub("\\", "/") .. ".tga"
+                if not io.open(file) then missing[#missing + 1] = file end
+            end
+        end
+    end
+end
+check("Porträts: 80 Pfade", count, 80)
+check("Porträts: alle Dateien da", table.concat(missing, ", "), "")
+check("Porträt Untoter (neuer Name)", ns.PortraitPath("Undead", "PRIEST", 3), ns.PortraitPath("Scourge", "PRIEST", 3))
+check("Porträt weiblich", ns.PortraitPath("Scourge", "PRIEST", 3):sub(-1), "f")
+check("kein Porträt: Gnom-Priester", ns.PortraitPath("Gnome", "PRIEST", 2), nil)
+check("kein Porträt: fremde Rasse", ns.PortraitPath("BloodElf", "MAGE", 2), nil)
+
 print(("Klassen: %d ok, %d fehlgeschlagen"):format(pass, fail))
 os.exit(fail == 0 and 0 or 1)

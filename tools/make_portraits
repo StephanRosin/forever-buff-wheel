@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Schneidet art/portraits-sheet.jpeg (10 x 8 Felder, je Rasse/Klasse erst
+maennlich, dann weiblich, Reihenfolge wie COMBOS) in Media/Portraits/
+<Rasse>_<KLASSE>_<m|f>.tga: rund, Klassen-Abzeichen unten rechts, Rest
+durchsichtig. Rassen heissen wie das zweite Ergebnis von UnitRace."""
+import os
+from PIL import Image, ImageDraw
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SHEET = os.path.join(HERE, "art", "portraits-sheet.jpeg")
+OUT = os.path.join(HERE, "Media", "Portraits")
+COLS, ROWS = 10, 8
+SIZE = 128              # im Spiel hoechstens ~100 px gross
+SUPER = 4               # Kantenglaettung der Maske
+# Lage im Feld (227 px), am Blatt vermessen: Porträtkreis und Abzeichen.
+PORTRAIT = (113.5, 114.5, 100)
+BADGE = (186.5, 188.0, 30)
+CROP = (9, 10, 219, 220)  # Quadrat um beide Kreise
+
+COMBOS = [(race, cls) for race, classes in [
+    ("Human",    "WARRIOR PALADIN ROGUE PRIEST MAGE WARLOCK"),
+    ("Dwarf",    "WARRIOR PALADIN HUNTER ROGUE PRIEST"),
+    ("NightElf", "WARRIOR HUNTER ROGUE PRIEST DRUID"),
+    ("Gnome",    "WARRIOR ROGUE MAGE WARLOCK"),
+    ("Orc",      "WARRIOR HUNTER ROGUE SHAMAN WARLOCK"),
+    ("Scourge",  "WARRIOR ROGUE PRIEST MAGE WARLOCK"),
+    ("Tauren",   "WARRIOR HUNTER SHAMAN DRUID"),
+    ("Troll",    "WARRIOR HUNTER ROGUE PRIEST SHAMAN MAGE"),
+] for cls in classes.split()]
+assert len(COMBOS) * 2 == COLS * ROWS, len(COMBOS)
+
+
+def mask():
+    w = (CROP[2] - CROP[0]) * SUPER
+    m = Image.new("L", (w, w), 0)
+    d = ImageDraw.Draw(m)
+    for cx, cy, r in (PORTRAIT, BADGE):
+        x, y = (cx - CROP[0]) * SUPER, (cy - CROP[1]) * SUPER
+        d.ellipse((x - r * SUPER, y - r * SUPER, x + r * SUPER, y + r * SUPER), fill=255)
+    return m.resize((SIZE, SIZE), Image.LANCZOS)
+
+
+def main():
+    sheet = Image.open(SHEET).convert("RGB")
+    cw, ch = sheet.width / COLS, sheet.height / ROWS
+    alpha = mask()
+    os.makedirs(OUT, exist_ok=True)
+    for n in range(COLS * ROWS):
+        race, cls = COMBOS[n // 2]
+        x, y = int((n % COLS) * cw), int((n // COLS) * ch)
+        cell = sheet.crop((x + CROP[0], y + CROP[1], x + CROP[2], y + CROP[3]))
+        img = cell.resize((SIZE, SIZE), Image.LANCZOS).convert("RGBA")
+        img.putalpha(alpha)
+        img.save(os.path.join(OUT, "%s_%s_%s.tga" % (race, cls, "mf"[n % 2])))
+    print("%d Porträts nach %s" % (COLS * ROWS, OUT))
+
+
+if __name__ == "__main__":
+    main()

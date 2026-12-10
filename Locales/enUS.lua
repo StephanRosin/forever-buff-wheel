@@ -61,6 +61,7 @@ L.OPT_PREVIEW = "Show wheel (4 s)"
 L.OPT_SHOW = "Show in the wheel"
 L.OPT_POSITION = "Position"
 L.OPT_NAME_POSITION = "Spell name"
+L.OPT_PORTRAIT = "Portrait of your race and class in the middle"
 L.NAME_BELOW = "Below the wheel"
 L.NAME_CENTER = "In the middle"
 

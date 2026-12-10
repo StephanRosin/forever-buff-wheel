@@ -17,6 +17,7 @@ Buffs, armors, aspects and portals tend to fill whole action bars that you only 
 - The **global cooldown** runs as a clock sweep over the icons.
 - **Reagents:** spells that need one show how many you carry, in red at zero.
 - A spell you cannot cast right now (out of mana, no reagent) is greyed out.
+- A **portrait of your race and class** sits in the middle of the wheel, male or female to match your character (can be switched off).
 
 ## What each class gets
 - **Priest:** Prayer of Fortitude, Prayer of Spirit and Prayer of Shadow Protection on top, the single-target versions right below them. Inner Fire and Fear Ward on the sides. Candle count on the prayers (Holy Candles for the first rank of Prayer of Fortitude, Sacred Candles above).

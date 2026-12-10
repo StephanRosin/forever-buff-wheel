@@ -95,6 +95,8 @@ M.state = {
 }
 
 function UnitClass() return "x", M.state.class end
+function UnitRace() return "x", M.state.race or "Scourge" end
+function UnitSex() return M.state.sex or 3 end
 function UnitFactionGroup() return M.state.faction or "Alliance" end
 C_AddOns = { IsAddOnLoaded = function(name) return M.state.loaded and M.state.loaded[name] or false end }
 M.state.ids, M.state.items = {}, {}
