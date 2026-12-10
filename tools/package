@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Build the release zip: one ForeverBuffWheel folder with exactly what
+# ./install copies, nothing else.
+#   tools/package            -> dist/ForeverBuffWheel-<version>.zip
+set -eu
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+VERSION="$(sed -n 's/^## Version: *//p' "$HERE/ForeverBuffWheel.toc" | tr -d '\r')"
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
+"$HERE/install" "$STAGE" >/dev/null
+mkdir -p "$HERE/dist"
+OUT="$HERE/dist/ForeverBuffWheel-$VERSION.zip"
+rm -f "$OUT"
+(cd "$STAGE" && zip -qrX "$OUT" ForeverBuffWheel)
+echo "$OUT"
