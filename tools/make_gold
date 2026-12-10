@@ -124,6 +124,11 @@ ICONS = {
     "IconNumbers": "72", "IconWeights": "73", "IconLoot": "74", "IconConsumables": "75",
     "IconOpacity": "76", "IconLock": "77", "IconUnlock": "78", "IconTest": "79", "IconCopy": "80",
     "IconSpeed": "81", "IconAdvanced": "82", "IconMemory": "83", "IconWheel": "84", "IconBlizzard": "85",
+    # 86-98: nanobanana-Blatt blatt-86-98.png (10.12.2026, Stilvorlage: Symbole 23-74), je Zelle hochskaliert;
+    # 86 und 97 neu aus blatt-86-97-neu.png (Schild ohne Glasblase, Kombopunkte im Ring statt in der Reihe).
+    "IconShield": "86", "IconHeal": "87", "IconMana": "88", "IconDebuff": "89", "IconHighlight": "90",
+    "IconMouse": "91", "IconPvP": "92", "IconElite": "93", "IconMarker": "94", "IconRange": "95",
+    "IconTotem": "96", "IconCombo": "97", "IconAbandoned": "98",
 }
 BUFF_WHEEL_ICONS = ["IconGeneral", "IconSizes", "IconKey", "IconOpacity", "IconWheel"]
 
