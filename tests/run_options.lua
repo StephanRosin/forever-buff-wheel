@@ -84,6 +84,16 @@ ForeverBuffWheel_OnAddonCompartmentClick()
 ns.Window.Toggle = echtesToggle
 check("Klick im Sammelmenue oeffnet", opened, true)
 
+-- Chat-Befehle laufen durch und reden in der eingestellten Sprache
+local said = {}
+local echt = DEFAULT_CHAT_FRAME.AddMessage
+DEFAULT_CHAT_FRAME.AddMessage = function(_, t) said[#said + 1] = t end
+check("status laeuft", (pcall(SlashCmdList.FOREVERBUFFWHEEL, "status")), true)
+check("Hilfe laeuft", (pcall(SlashCmdList.FOREVERBUFFWHEEL, "hilfe")), true)
+DEFAULT_CHAT_FRAME.AddMessage = echt
+check("status deutsch", said[1] ~= nil and said[1]:find("Taste:") ~= nil, true)
+check("Hilfe deutsch", said[#said]:find("Vorschau") ~= nil, true)
+
 positions[1].set("i0")                          -- Prayer of Fortitude nach rechts
 check("Platz gesetzt", positions[1].get(), "i0")
 shows[1].set(false)

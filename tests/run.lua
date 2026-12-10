@@ -146,6 +146,11 @@ check("unbekannte Form: Eintrag fehlt", ns.EntryName({ { 999999 } }), nil)
 
 check("kein Text am Cooldown-Rahmen", textOnCooldown, false)
 
+-- Alter Fallback aus 0.5.x gehoert dem Priester
+ForeverBuffWheelDB.fallbacks, ForeverBuffWheelDB.fallback = nil, "Inner Fire"
+check("alter Fallback uebernommen", ns.Fallback(), "Inner Fire")
+check("alter Fallback geraeumt", ForeverBuffWheelDB.fallback, nil)
+
 -- Im Kampf oeffnet nichts und das Attribut bleibt
 M.state.inCombat = true
 local vorher = M.attributes.macrotext

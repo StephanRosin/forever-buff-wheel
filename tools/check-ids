@@ -25,7 +25,11 @@ rows = collections.OrderedDict()
 for line in sys.stdin:
     cls, key, form, sid = line.split()
     rows.setdefault((cls, key), []).append((form, int(sid)))
-missing_entries = []
+by_name = collections.defaultdict(list)
+for k, v in spells.items():
+    if v.get("name"): by_name[v["name"]].append(int(k))
+NEU_AB = 360000
+missing_entries, new_missing = [], []
 for (cls, key), ids in sorted(rows.items()):
     names, unknown = collections.OrderedDict(), []
     for form, sid in ids:
@@ -35,6 +39,15 @@ for (cls, key), ids in sorted(rows.items()):
     shown = "; ".join("%s %s" % (n, i) for n, i in names.items()) or "-- keine ID bekannt --"
     print("%-8s %-18s %s" % (cls, key, shown) + (("   unbekannt: %s" % unknown) if unknown else ""))
     if not names: missing_entries.append("%s/%s" % (cls, key))
+    listed = {sid for _, sid in ids}
+    # IDs ab NEU_AB sind SoD/Forever-Zauber, die Forever an die Stelle der alten
+    # setzen kann; die klassischen Zusatz-IDs sind NPC- und Effekt-Fassungen.
+    extra = sorted(i for n in names for i in by_name[n] if i not in listed and i >= NEU_AB)
+    if extra:
+        print("%-27s FEHLT: neue IDs desselben Namens im Client: %s" % ("", extra))
+        new_missing.append(key)
 print()
 print("Eintraege ohne bekannte ID (erscheinen in Forever nicht):", ", ".join(missing_entries) or "keine")
+print("Eintraege mit fehlenden neuen IDs:", ", ".join(new_missing) or "keine")
+sys.exit(1 if new_missing else 0)
 ' "$SPELLS"

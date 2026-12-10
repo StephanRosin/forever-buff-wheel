@@ -37,12 +37,12 @@ local WILD_BERRIES, WILD_THORNROOT, WILD_QUILLVINE = 17021, 17026, 22148
 -- gespiegelt darunter der Teleport.
 local mage = {
     { key = "arcaneBrilliance", slot = I(90),  ids = { 23028, 27127 }, reagent = { default = ARCANE_POWDER } },
-    { key = "arcaneIntellect",  slot = I(270), ids = { 1459, 1460, 1461, 10156, 10157, 27126 } },
+    { key = "arcaneIntellect",  slot = I(270), ids = { 1459, 1460, 1461, 10156, 10157, 27126, 364161 } },
     { key = "iceArmor",         slot = I(45),  forms = { { 7302, 7320, 10219, 10220, 27124 },     -- Ice Armor
                                                          { 168, 7300, 7301 } } },                  -- Frost Armor
     { key = "mageArmor",        slot = I(135), ids = { 6117, 22782, 22783, 27125 } },
-    { key = "moltenArmor",      slot = I(0),   ids = { 30482, 428741 } },
-    { key = "slowFall",         slot = I(180), ids = { 130 } },
+    { key = "moltenArmor",      slot = I(0),   ids = { 30482, 428741, 428743, 429307, 456403 } },
+    { key = "slowFall",         slot = I(180), ids = { 130, 1317675 } },
     { key = "dampenMagic",      slot = I(225), ids = { 604, 8450, 8451, 10173, 10174, 33944 } },
     { key = "amplifyMagic",     slot = I(315), ids = { 1008, 8455, 10169, 10170, 27130, 33946 } },
 }
@@ -63,7 +63,7 @@ city("Silvermoon",   67.5,  { 32267 }, { 32272 }, "Horde")          -- TBC
 city("Shattrath",    45,    { 33691, 35717 }, { 33690, 35715 })     -- TBC, je Fraktion eine ID
 
 -- Paladin: innen der Segen fuer ein Ziel, aussen darueber die Greater-Fassung.
-local paladin = { { key = "righteousFury", slot = I(180), ids = { 25780 } } }
+local paladin = { { key = "righteousFury", slot = I(180), ids = { 25780, 407627, 407628 } } }
 local function blessing(key, angle, single, greater)
     paladin[#paladin + 1] = { key = "blessing" .. key, slot = I(angle), ids = single }
     paladin[#paladin + 1] = { key = "greater" .. key, slot = O(angle), ids = greater,
@@ -71,7 +71,7 @@ local function blessing(key, angle, single, greater)
 end
 blessing("Might",     90,  { 19740, 19834, 19835, 19836, 19837, 19838, 25291, 27140 }, { 25782, 25916, 27141 })
 blessing("Wisdom",    45,  { 19742, 19850, 19852, 19853, 19854, 25290, 27142 },        { 25894, 25918, 27143 })
-blessing("Kings",     0,   { 20217 },                                                   { 25898 })
+blessing("Kings",     0,   { 20217, 1213408 },                                                   { 25898 })
 blessing("Salvation", 315, { 1038 },                                                    { 25895 })
 blessing("Light",     270, { 19977, 19978, 19979, 27144 },                              { 25890, 27145 })
 blessing("Sanctuary", 225, { 20911, 20912, 20913, 20914, 27168 },                       { 25899, 27169 })
@@ -93,8 +93,8 @@ ns.classBuffs = {
     DRUID = {
         { key = "giftOfTheWild", slot = I(90),  ids = { 21849, 21850, 26991 },
           reagent = { [21849] = WILD_BERRIES, [21850] = WILD_THORNROOT, [26991] = WILD_QUILLVINE } },
-        { key = "markOfTheWild", slot = I(270), ids = { 1126, 5232, 6756, 5234, 8907, 9884, 9885, 26990 } },
-        { key = "thorns",        slot = I(315), ids = { 467, 782, 1075, 8914, 9756, 9910, 26992 } },
+        { key = "markOfTheWild", slot = I(270), ids = { 1126, 5232, 6756, 5234, 8907, 9884, 9885, 26990, 364163, 1291335, 1310503 } },
+        { key = "thorns",        slot = I(315), ids = { 467, 782, 1075, 8914, 9756, 9910, 26992, 438294, 438326, 1213813, 1213816, 1213834, 1236308, 1291338, 1312955 } },
         { key = "omen",          slot = I(0),   ids = { 16864 } },
     },
     PALADIN = paladin,
@@ -104,19 +104,19 @@ ns.classBuffs = {
         { key = "aspectCheetah", slot = I(0),   ids = { 5118 } },
         { key = "aspectPack",    slot = I(315), ids = { 13159 } },
         { key = "aspectWild",    slot = I(270), ids = { 20043, 20190, 27045 } },
-        { key = "aspectBeast",   slot = I(225), ids = { 13161 } },
-        { key = "aspectViper",   slot = I(180), ids = { 34074, 415423 } },
-        { key = "trueshot",      slot = I(135), ids = { 19506, 20905, 20906, 27066 } },
+        { key = "aspectBeast",   slot = I(225), ids = { 13161, 1299445, 1299446, 1299447 } },
+        { key = "aspectViper",   slot = I(180), ids = { 34074, 415423, 415424, 415718 } },
+        { key = "trueshot",      slot = I(135), ids = { 19506, 20905, 20906, 27066, 1299346, 1299348 } },
     },
     SHAMAN = {
-        { key = "lightningShield", slot = I(90),  ids = { 324, 325, 905, 945, 8134, 10431, 10432, 25469, 25472 } },
-        { key = "waterShield",     slot = I(45),  ids = { 24398, 33736, 408510 } },
-        { key = "flametongue",     slot = I(135), ids = { 8024, 8027, 8030, 16339, 16341, 16342, 25489 } },
-        { key = "rockbiter",       slot = I(180), ids = { 8017, 8018, 8019, 10399, 16314, 16315, 16316, 25479, 25485 } },
-        { key = "frostbrand",      slot = I(225), ids = { 8033, 8038, 10456, 16355, 16356, 25500 } },
-        { key = "windfury",        slot = I(270), ids = { 8232, 8235, 10486, 16362, 25505 } },
-        { key = "waterWalking",    slot = I(315), ids = { 546 } },
-        { key = "waterBreathing",  slot = I(0),   ids = { 131 } },
+        { key = "lightningShield", slot = I(90),  ids = { 324, 325, 905, 945, 8134, 10431, 10432, 25469, 25472, 432143, 432144, 432145, 432146, 432147, 432148, 432149, 466739, 470743, 470744, 470745, 470746, 470748, 470749, 470753, 1213479, 1270462 } },
+        { key = "waterShield",     slot = I(45),  ids = { 24398, 33736, 408510, 408511, 409941 } },
+        { key = "flametongue",     slot = I(135), ids = { 8024, 8027, 8030, 16339, 16341, 16342, 25489, 436519, 461634 } },
+        { key = "rockbiter",       slot = I(180), ids = { 8017, 8018, 8019, 10399, 16314, 16315, 16316, 25479, 25485, 461635 } },
+        { key = "frostbrand",      slot = I(225), ids = { 8033, 8038, 10456, 16355, 16356, 25500, 461633 } },
+        { key = "windfury",        slot = I(270), ids = { 8232, 8235, 10486, 16362, 25505, 439431, 439440, 439441, 461636 } },
+        { key = "waterWalking",    slot = I(315), ids = { 546, 1299351, 1310296 } },
+        { key = "waterBreathing",  slot = I(0),   ids = { 131, 1320643, 1324752 } },
     },
     WARLOCK = {
         { key = "demonArmor",     slot = I(90),  forms = { { 706, 1086, 11733, 11734, 11735, 27260 },   -- Demon Armor
@@ -128,7 +128,7 @@ ns.classBuffs = {
     },
     WARRIOR = {
         { key = "battleShout",     slot = I(90),  ids = { 6673, 5242, 6192, 11549, 11550, 11551, 25289, 2048 } },
-        { key = "commandingShout", slot = I(270), ids = { 469, 403215 } },
+        { key = "commandingShout", slot = I(270), ids = { 469, 403215, 403435 } },
     },
 }
 
@@ -227,8 +227,13 @@ end
 
 -- Zuletzt gewaehlter Zauber je Klasse: Ihn castet die Taste im Kampf.
 function ns.Fallback()
-    local f = ns.AccountDB().fallbacks
-    return f and f[ns.class]
+    local db = ns.AccountDB()
+    -- Bis 0.5.x gab es nur Priester und einen Fallback fuer alle.
+    if db.fallback and not db.fallbacks then
+        db.fallbacks = { PRIEST = db.fallback }
+        db.fallback = nil
+    end
+    return db.fallbacks and db.fallbacks[ns.class]
 end
 
 function ns.SetFallback(spell)

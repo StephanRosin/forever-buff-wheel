@@ -47,4 +47,4 @@ The game does not let addons change what a key casts during combat. Out of comba
 ## Notes
 - Made for WoW: Forever (Interface 16001).
 - Using SummonWheel on a warlock as well? Both want the middle mouse button, so Forever Buff Wheel leaves it alone there until you pick a key.
-- `/buffwheel status` lists what the wheel sees, `/buffwheel fassung` checks which game functions are there.
+- `/buffwheel status` lists what the wheel sees, `/buffwheel show` previews it.

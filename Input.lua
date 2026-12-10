@@ -21,7 +21,7 @@ gewaehlte Buff im Attribut steht; im Kampf castet die Taste ihn direkt.
 -----------------------------------------------------------------------------]]
 
 local ADDON, ns = ...
-local ui = ns.ui
+local ui, L = ns.ui, ns.L
 
 local sqrt, deg, atan2, abs = math.sqrt, math.deg, math.atan2, math.abs
 
@@ -409,7 +409,7 @@ events:SetScript("OnEvent", function(_, event)
         RestoreFallbackAttribute()
         local bound = ApplyBinding()
 
-        if not bound then Say("Tastenbelegung fehlgeschlagen.") end
+        if not bound then Say(L.MSG_BIND_FAILED) end
         if not ns.Wheel then
             Say("|cffff4040Wheel.lua wurde nicht geladen.|r")
         end
@@ -439,7 +439,7 @@ SlashCmdList["FOREVERBUFFWHEEL"] = function(msg)
     msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
 
     if not active then
-        Say("fuer diese Klasse gibt es keine Buffs.")
+        Say(L.MSG_NO_BUFFS)
         return
     end
 
@@ -453,7 +453,7 @@ SlashCmdList["FOREVERBUFFWHEEL"] = function(msg)
         OpenWheel()
         previewMode = true
         C_Timer.After(4, CloseWheel)
-        Say("Vorschau fuer 4 Sekunden.")
+        Say(L.MSG_PREVIEW)
         return
     end
 
@@ -491,7 +491,7 @@ SlashCmdList["FOREVERBUFFWHEEL"] = function(msg)
 
     if msg == "debug" then
         ForeverBuffWheelDB.debug = not ForeverBuffWheelDB.debug
-        Say("Diagnose: " .. (ForeverBuffWheelDB.debug and "an" or "aus"))
+        Say(ForeverBuffWheelDB.debug and L.MSG_DEBUG_ON or L.MSG_DEBUG_OFF)
         return
     end
 
@@ -502,22 +502,16 @@ SlashCmdList["FOREVERBUFFWHEEL"] = function(msg)
 
     if msg == "status" then
         BuildVisible()
-        -- Entscheidet, ob Secure-Aktionen beim Druecken oder beim Loslassen
-        -- ausgefuehrt werden. Bartender4 bietet dieselbe Einstellung an.
-        local keyDown = GetCVar and GetCVar("ActionButtonUseKeyDown")
-        Say(("ActionButtonUseKeyDown = %s  -> Aktion beim %s")
-            :format(tostring(keyDown),
-                    (keyDown == "1") and "DRUECKEN" or "LOSLASSEN"))
-        Say(("%d Eintraege sichtbar, Fallback: %s")
-            :format(#visible, tostring(ns.Fallback())))
+        Say(L.STATUS_KEY:format(ns.BindingKey() or L.KEY_NONE))
+        Say(L.STATUS_COUNT:format(#visible, tostring(ns.Fallback() or "-")))
         for _, e in ipairs(visible) do
-            Say(("  %-11s %3d Grad  %s"):format(
-                e.key, e.angle, e.usable and "castbar" or "gesperrt"))
+            Say(("  %s  (%s)  %s"):format(e.label, ns.SlotLabel(e.ring .. e.angle),
+                e.usable and L.STATUS_READY or L.STATUS_BLOCKED))
         end
         return
     end
 
-    Say("/buffwheel (Optionen) | show | status | debug | clicktest | fassung")
+    Say(L.SLASH_HELP)
 end
 
 -- [Options] Zugriff fuer das Optionsfenster; die Anwenden-Funktionen sind
