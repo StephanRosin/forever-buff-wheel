@@ -22,7 +22,9 @@ winkelmaessig naechsten sichtbaren Eintrag desselben Rings. Darum duerfen sich
 Horde- und Allianz-Zauber einen Platz teilen.
 
 reagent: Gegenstand, dessen Anzahl auf dem Symbol steht, je Rang-ID oder
-"default". Eine Client-API fuer Reagenzien gibt es nicht. ]]
+"default". Eine Client-API fuer Reagenzien gibt es nicht.
+
+optional: anfangs aus, in den Optionen einzuschalten (Schutzzauber wie die Wards). ]]
 
 local function I(angle) return "i" .. angle end
 local function O(angle) return "o" .. angle end
@@ -45,6 +47,14 @@ local mage = {
     { key = "slowFall",         slot = I(180), ids = { 130, 1317675 } },
     { key = "dampenMagic",      slot = I(225), ids = { 604, 8450, 8451, 10173, 10174, 33944 } },
     { key = "amplifyMagic",     slot = I(315), ids = { 1008, 8455, 10169, 10170, 27130, 33946 } },
+    -- Schutzzauber, aussen links und rechts frei von den Staedten.
+    { key = "fireWard",   slot = O(157.5), optional = true,
+      ids = { 543, 8457, 8458, 10223, 10225, 27128, 412214, 412218, 412230, 412231, 412232 } },
+    { key = "manaShield", slot = O(180),   optional = true,
+      ids = { 1463, 8494, 8495, 10191, 10192, 10193, 27131, 412116, 412118, 412120, 412121, 412122, 412123 } },
+    { key = "frostWard",  slot = O(202.5), optional = true,
+      ids = { 6143, 8461, 8462, 10177, 28609, 32796, 412202, 412205, 412207, 412209, 412210 } },
+    { key = "iceBarrier", slot = O(0),     optional = true, ids = { 11426, 13031, 13032, 13033, 27134, 33405, 1213278 } },
 }
 local function city(key, angle, portal, teleport, faction)
     mage[#mage + 1] = { key = "portal" .. key, slot = O(angle), ids = portal,
@@ -125,6 +135,7 @@ ns.classBuffs = {
         { key = "unendingBreath", slot = I(270), ids = { 5697 } },
         -- Lesser, normal, Greater; in Forever heissen alle drei "Detect Invisibility".
         { key = "detectInvis",    slot = I(225), ids = { 132, 2970, 11743 } },
+        { key = "shadowWard",     slot = I(0),   optional = true, ids = { 6229, 11739, 11740, 28610 } },
     },
     WARRIOR = {
         { key = "battleShout",     slot = I(90),  ids = { 6673, 5242, 6192, 11549, 11550, 11551, 25289, 2048 } },
@@ -207,7 +218,12 @@ local function stored(key)
     return db.buffs[key]
 end
 
-function ns.BuffEnabled(key) return stored(key).enabled ~= false end
+function ns.BuffEnabled(key)
+    local on = stored(key).enabled
+    if on ~= nil then return on end
+    for _, d in ipairs(ns.defaults) do if d.key == key then return not d.optional end end
+    return true
+end
 function ns.SetBuffEnabled(key, on) stored(key).enabled = on and true or false end
 
 function ns.BuffSlot(key)

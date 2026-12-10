@@ -159,5 +159,18 @@ check("Kampf: Attribut bleibt", M.attributes.macrotext, vorher)
 check("Kampf: Rad zu", ns.Wheel:IsShown() and true or false, false)
 M.state.inCombat = false
 
+-- Wahlweise Buffs (Wards): anfangs aus, eingeschaltet im Rad.
+local function inWheel(key)
+    for _, e in ipairs(ns.Entries()) do if e.key == key then return true end end
+    return false
+end
+ns.SetClass("MAGE")
+check("Fire Ward anfangs aus", ns.BuffEnabled("fireWard"), false)
+check("Fire Ward nicht im Rad", inWheel("fireWard"), false)
+check("Arcane Intellect weiter an", ns.BuffEnabled("arcaneIntellect"), true)
+ns.SetBuffEnabled("fireWard", true)
+check("Fire Ward eingeschaltet im Rad", inWheel("fireWard"), true)
+ns.SetClass("PRIEST")
+
 print(("%d ok, %d fehlgeschlagen"):format(pass, fail))
 os.exit(fail == 0 and 0 or 1)
