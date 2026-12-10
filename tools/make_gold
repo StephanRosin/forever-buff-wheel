@@ -5,7 +5,8 @@ Texturen des Optionsfensters eines Forever-Addons: <Addon>/Media/Gold/<name>.tga
 Seiten als Zweierpotenz, dazu <Addon>/Options/GoldArt.lua mit den Massen.
 Werkzeug fuer alle Forever-Addons, es liegt nur hier.
 
-    tools/make_gold [--out <Addon-Ordner>] [Symbol ...]
+    tools/make_gold [--out <Addon-Ordner>] [--tabs] [Symbol ...]
+    (--tabs: dazu die Reiter oben samt wanderndem Pfeil, nur Unit Frames)
     (Standard: dieses Addon; Symbole: Namen aus ICONS, z. B. IconGeneral)
 
 Jede Textur liegt in doppelter Bildschirmgroesse vor (SCALE_UI = 0.5): ein
@@ -131,6 +132,7 @@ def main():
     global OUT, LUA
     args = argparse.ArgumentParser()
     args.add_argument("--out", default=HERE)
+    args.add_argument("--tabs", action="store_true")
     args.add_argument("icons", nargs="*")
     a = args.parse_args()
     icons = a.icons or (BUFF_WHEEL_ICONS if os.path.abspath(a.out) == HERE else [])
@@ -166,6 +168,11 @@ def main():
     save("ScrollTrack", track, width=8, margins=(0, 0, 40, 40))
     save("ScrollThumb", thumb, width=8, margins=(0, 0, 40, 40))
     save("NavOrnament", keyed("B5"), width=110)
+    if a.tabs:
+        # Reiter: Ecken mit Ranken bis gut 60 px des Rohbilds; der Pfeil wandert unter dem aktiven.
+        save("TabActive", keyed("07"), height=26, margins=(62, 62, 62, 62))
+        save("TabIdle", keyed("08"), height=26, margins=(62, 62, 62, 62))
+        save("TabArrow", keyed("09"), width=56)
     for name in icons:
         save(name, keyed(ICONS[name]), height=18)
     background("Background", "B2", 1.15)
