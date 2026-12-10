@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Treibt ForeverBuffWheel gegen einen Mock der WoW-API. Lua 5.1, wie im Spiel;
+# jede run*.lua in einem eigenen Prozess.
+set -e
+HERE="$(cd "$(dirname "$0")" && pwd)"
+cd "$HERE"
+status=0
+for t in run*.lua; do lua5.1 -e "ADDONDIR='$HERE/..'" "$t" || status=1; done
+exit $status

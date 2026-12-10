@@ -1,0 +1,74 @@
+--[[---------------------------------------------------------------------------
+Options.lua -- die Optionsseiten (OptionsPanel.lua baut sie): Allgemein mit
+Taste, Groessen und Hintergrund; Buffs mit An/Aus und Platz je Buff.
+-----------------------------------------------------------------------------]]
+
+local ADDON, ns = ...
+local L, ui = ns.L, ns.ui
+
+local SIZE_KEYS = { "radius", "iconSize", "iconSelected", "deadZone", "backdropAlpha" }
+
+-- Ein Wert aus ns.ui, kontoweit gespeichert; wirkt beim naechsten Oeffnen.
+local function slider(key, label, min, max, scale)
+    scale = scale or 1
+    return { label = label, min = min, max = max, step = 1,
+             get = function() return ui[key] * scale end,
+             set = function(v) ui[key] = v / scale; ns.AccountDB()[key] = ui[key] end }
+end
+
+local function slotChoices()
+    local list = {}
+    for _, angle in ipairs(ns.SLOTS) do list[#list + 1] = { value = angle, label = L["SLOT_" .. angle] } end
+    return list
+end
+
+local function buffRows(page, d)
+    page[#page + 1] = { type = "header", label = function() return L["BUFF_" .. d.key] end }
+    page[#page + 1] = { type = "check", label = "OPT_SHOW",
+        get = function() return ns.BuffEnabled(d.key) end,
+        set = function(v) ns.SetBuffEnabled(d.key, v) end }
+    page[#page + 1] = { type = "select", label = "OPT_POSITION", choices = slotChoices,
+        get = function() return ns.BuffAngle(d.key) end,
+        -- Ein belegter Platz wird getauscht; die andere Zeile aendert sich mit.
+        set = function(v) ns.SetBuffAngle(d.key, v); ns.RefreshOptions() end }
+end
+
+ns.On("PLAYER_LOGIN", function()
+    local db = ns.AccountDB()
+    for _, key in ipairs(SIZE_KEYS) do
+        if type(db[key]) == "number" then ui[key] = db[key] end
+    end
+    if db.backdropStyle then ui.backdropStyle = db.backdropStyle end
+
+    local spec = {
+        { type = "tab", label = "TAB_GENERAL" },
+        { type = "header", label = "OPT_KEY_HEADER" },
+        { type = "keybind", label = "OPT_KEY",
+          get = function() return ns.BindingKey() end,
+          set = function(key)
+              db.key = key or false
+              -- Im Kampf gesperrt; PLAYER_REGEN_ENABLED holt es nach.
+              if not ns.ApplyBinding() then ns.Print(L.MSG_KEY_COMBAT) end
+          end },
+        { type = "header", label = "OPT_SIZES" },
+        slider("radius", "OPT_RADIUS", 60, 200),
+        slider("iconSize", "OPT_ICON", 24, 80),
+        slider("iconSelected", "OPT_ICON_SELECTED", 24, 110),
+        slider("deadZone", "OPT_DEADZONE", 0, 100),
+        { type = "header", label = "OPT_BACKDROP" },
+        slider("backdropAlpha", "OPT_BACKDROP_ALPHA", 0, 100, 100),
+        { type = "check", label = "OPT_BACKDROP_MASK",
+          get = function() return (ui.backdropStyle or "mask") == "mask" end,
+          set = function(v)
+              ui.backdropStyle = v and "mask" or "texture"
+              db.backdropStyle = ui.backdropStyle
+              if ns.Wheel then ns.Wheel:SetBackdropStyle(ui.backdropStyle) end
+          end },
+        { type = "buttons", buttons = {
+            { label = "OPT_PREVIEW", width = 160, onClick = function() SlashCmdList.FOREVERBUFFWHEEL("show") end },
+        } },
+        { type = "tab", label = "TAB_BUFFS" },
+    }
+    for _, d in ipairs(ns.defaults) do buffRows(spec, d) end
+    ns.BuildOptions(spec)
+end)

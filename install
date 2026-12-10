@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Spielt das Addon ein: ./install [forever|anniversary|beta]  (Standard: forever)
+set -eu
+HERE="$(cd "$(dirname "$0")" && pwd)"
+WOW="$HOME/Games/Battlenet/drive_c/Program Files (x86)/World of Warcraft"
+case "${1:-forever}" in
+    forever) ZWEIG="_forever_" ;; anniversary) ZWEIG="_anniversary_" ;; beta) ZWEIG="_classic_beta_" ;;
+    *) echo "Unbekanntes Ziel: $1" >&2; exit 2 ;;
+esac
+ZIEL="$WOW/$ZWEIG/Interface/AddOns/ForeverBuffWheel"
+[ -d "$WOW/$ZWEIG" ] || { echo "Nicht installiert: $ZWEIG" >&2; exit 1; }
+rm -rf "$ZIEL"; mkdir -p "$ZIEL"
+cd "$HERE"
+cp --parents ForeverBuffWheel.toc *.lua Locales/*.lua Options/*.lua "$ZIEL/"
+echo "Eingespielt nach $ZIEL"

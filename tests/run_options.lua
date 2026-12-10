@@ -1,0 +1,67 @@
+-- Laedt alle Dateien wie die TOC und prueft die Optionsseiten: jede Zeile
+-- liest und schreibt die Einstellung, jeder Text ist uebersetzt.
+local M = dofile("wowmock.lua")
+function GetLocale() return "deDE" end
+UISpecialFrames = {}
+local ns = {}
+for line in io.lines(ADDONDIR .. "/ForeverBuffWheel.toc") do
+    if line ~= "" and not line:match("^##") then
+        assert(loadfile(ADDONDIR .. "/" .. line:gsub("\\", "/")))("ForeverBuffWheel", ns)
+    end
+end
+local spec
+local build = ns.BuildOptions
+ns.BuildOptions = function(s) spec = s; build(s) end
+local function fire(event, ...)
+    for _, f in ipairs(M.frames) do
+        local h = f:GetScript("OnEvent")
+        if h and f._events[event] then h(f, event, ...) end
+    end
+end
+fire("ADDON_LOADED", "ForeverBuffWheel")
+fire("PLAYER_LOGIN")
+
+local pass, fail = 0, 0
+local function check(label, got, want)
+    if got == want then pass = pass + 1 else
+        fail = fail + 1
+        print(("  FAIL %-36s -> %s (erwartet: %s)"):format(label, tostring(got), tostring(want)))
+    end
+end
+
+assert(spec, "keine Optionsseiten")
+check("deutsch", ns.L.OPT_POSITION, "Platz")
+check("zwei Seiten", ns.Window.PageCount(), 2)
+
+local key, positions, shows = nil, {}, {}
+local missing = {}
+for _, o in ipairs(spec) do
+    if o.type == "keybind" then key = o end
+    if o.label == "OPT_POSITION" then positions[#positions + 1] = o end
+    if o.label == "OPT_SHOW" then shows[#shows + 1] = o end
+    if type(o.label) == "string" and not ns.Locales.enUS[o.label] then missing[#missing + 1] = o.label end
+    if type(o.label) == "function" and o.label():match("^BUFF_") then missing[#missing + 1] = o.label() end
+    for _, b in ipairs(o.buttons or {}) do
+        if not ns.Locales.enUS[b.label] then missing[#missing + 1] = b.label end
+    end
+end
+for _, a in ipairs(ns.SLOTS) do
+    if not ns.Locales.deDE["SLOT_" .. a] then missing[#missing + 1] = "SLOT_" .. a end
+end
+check("Texte vorhanden", table.concat(missing, ","), "")
+check("je Buff Platz und An/Aus", #positions .. "/" .. #shows, #ns.defaults .. "/" .. #ns.defaults)
+
+check("Taste Standard", key.get(), "BUTTON3")
+key.set("CTRL-BUTTON4")
+check("Taste gespeichert", ForeverBuffWheelDB.key, "CTRL-BUTTON4")
+check("Taste gebunden", M.bindings["CTRL-BUTTON4"], "ForeverBuffWheelCastButton")
+key.set(nil)
+check("Taste entfernt", key.get(), nil)
+
+positions[1].set(0)                          -- Prayer of Fortitude nach rechts
+check("Platz gesetzt", positions[1].get(), 0)
+shows[1].set(false)
+check("abgeschaltet", ns.BuffEnabled(ns.defaults[1].key), false)
+
+print(("Optionen: %d ok, %d fehlgeschlagen"):format(pass, fail))
+os.exit(fail == 0 and 0 or 1)

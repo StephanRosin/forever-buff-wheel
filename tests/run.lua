@@ -1,0 +1,90 @@
+local M = dofile("wowmock.lua")
+
+local ns = {}
+for _, f in ipairs({ "Locales/enUS.lua", "Core.lua", "Config.lua", "Wheel.lua", "Input.lua" }) do
+    local chunk, err = loadfile(ADDONDIR .. "/" .. f)
+    if not chunk then error("Laden fehlgeschlagen: " .. f .. ": " .. tostring(err)) end
+    chunk("ForeverBuffWheel", ns)
+end
+
+local events, driver
+for _, f in ipairs(M.frames) do
+    if f._events and f._events["SPELLS_CHANGED"] then events = f end
+    if f:GetScript("OnUpdate") then driver = f end
+end
+local button = M.byName["ForeverBuffWheelCastButton"]
+assert(events and driver and button, "Frames fehlen")
+events:GetScript("OnEvent")(events, "PLAYER_LOGIN")
+
+local pass, fail = 0, 0
+local function check(label, got, want)
+    if got == want then pass = pass + 1 else
+        fail = fail + 1
+        print(("  FAIL %-36s -> %s (erwartet: %s)"):format(label, tostring(got), tostring(want)))
+    end
+end
+
+local CX, CY = 500, 500
+-- Druecken am Mittelpunkt, Zeiger um (dx, dy) ziehen, loslassen; gibt den gecasteten Zauber.
+local function flick(dx, dy)
+    M.state.cursor = { CX, CY }
+    button:GetScript("PreClick")(button, "LeftButton", true)
+    button:GetScript("PostClick")(button, "LeftButton", true)
+    M.state.cursor = { CX + dx, CY + dy }
+    driver:GetScript("OnUpdate")(driver, 0.016)
+    button:GetScript("PreClick")(button, "LeftButton", false)
+    local mt = M.attributes.macrotext
+    button:GetScript("PostClick")(button, "LeftButton", false)
+    return mt and mt:match("^/cast (.+)$")
+end
+
+check("Standardtaste", M.bindings.BUTTON3, "ForeverBuffWheelCastButton")
+
+-- Oben Gruppe, unten Einzelziel
+check("oben links",  flick(-70, 70),  "Prayer of Fortitude")
+check("unten links", flick(-70, -70), "Power Word: Fortitude")
+check("unten",       flick(0, -100),  "Divine Spirit")
+check("unten rechts", flick(70, -70), "Shadow Protection")
+-- Prayer of Spirit nicht gelernt: oben faellt auf den Nachbarn
+check("oben ohne Prayer of Spirit", flick(-5, 100) ~= "Prayer of Spirit", true)
+check("Mitte = Abbruch", flick(5, 5), nil)
+
+-- Druecken castet nie, auch nicht den Fallback
+M.state.cursor = { CX, CY }
+button:GetScript("PreClick")(button, "LeftButton", true)
+check("Druck leert macrotext", M.attributes.macrotext, nil)
+button:GetScript("PreClick")(button, "LeftButton", false)
+button:GetScript("PostClick")(button, "LeftButton", false)
+check("Fallback = letzter Buff", M.attributes.macrotext, "/cast Prayer of Fortitude")
+
+-- Abschalten
+ns.SetBuffEnabled("fort", false)
+check("abgeschaltet nicht waehlbar", flick(-70, -70) ~= "Power Word: Fortitude", true)
+ns.SetBuffEnabled("fort", true)
+
+-- Platz tauschen
+ns.SetBuffAngle("fort", 0)
+check("neuer Platz rechts", flick(100, 0), "Power Word: Fortitude")
+ns.SetBuffAngle("fort", 270)
+check("getauscht: Divine Spirit", ns.BuffAngle("spirit"), 0)
+check("getauscht: Fortitude unten", flick(0, -100), "Power Word: Fortitude")
+
+-- Taste aendern / entfernen
+ForeverBuffWheelDB.key = "SHIFT-F"
+ns.ApplyBinding()
+check("neue Taste", M.bindings["SHIFT-F"], "ForeverBuffWheelCastButton")
+check("alte Taste frei", M.bindings.BUTTON3, nil)
+ForeverBuffWheelDB.key = false
+ns.ApplyBinding()
+check("keine Taste", next(M.bindings), nil)
+
+-- Im Kampf oeffnet nichts und das Attribut bleibt
+M.state.inCombat = true
+local vorher = M.attributes.macrotext
+button:GetScript("PreClick")(button, "LeftButton", true)
+check("Kampf: Attribut bleibt", M.attributes.macrotext, vorher)
+check("Kampf: Rad zu", ns.Wheel:IsShown() and true or false, false)
+M.state.inCombat = false
+
+print(("%d ok, %d fehlgeschlagen"):format(pass, fail))
+os.exit(fail == 0 and 0 or 1)
