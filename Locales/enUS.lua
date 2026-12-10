@@ -55,6 +55,7 @@ L.BUFF_prayerShadow = "Prayer of Shadow Protection"
 L.BUFF_fort = "Power Word: Fortitude"
 L.BUFF_spirit = "Divine Spirit"
 L.BUFF_shadow = "Shadow Protection"
+L.BUFF_innerFire = "Inner Fire"
 
 L.SLOT_90 = "Top"
 L.SLOT_45 = "Top right"

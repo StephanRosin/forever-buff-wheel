@@ -86,7 +86,8 @@ C_EventUtils = { IsEventValid = function(e) return M.knownEvents[e] == true end 
 M.state = {
     class        = "PRIEST",
     known        = { ["Power Word: Fortitude"]=true, ["Prayer of Fortitude"]=true,
-                     ["Shadow Protection"]=true, ["Divine Spirit"]=true },
+                     ["Shadow Protection"]=true, ["Divine Spirit"]=true,
+                     ["Inner Fire"]=true },
     cursor       = { 0, 0 },
     inCombat     = false,
     unusable     = {},

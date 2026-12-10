@@ -73,8 +73,6 @@ Client abgelesen:
                             (Tabelle: itemIndexOffset, numSpellBookItems, name)
     GetSpellBookItemName -> C_SpellBook.GetSpellBookItemName(index, bank)
                             bank = Enum.SpellBookSpellBank.Player = 0
-    GetSpellCooldown     -> C_Spell.GetSpellCooldown
-                            (Tabelle: startTime, duration, isEnabled)
     GetSpellTexture      -> C_Spell.GetSpellTexture
     IsUsableSpell        -> C_Spell.IsSpellUsable
 
@@ -147,16 +145,6 @@ local function kennung(spell)
     return spellIDs[spell] or spell
 end
 
--- Einheitlich: start, duration (wie frueher).
-function Api.Cooldown(spell)
-    if C_Spell and type(C_Spell.GetSpellCooldown) == "function" then
-        local d = C_Spell.GetSpellCooldown(kennung(spell))
-        if type(d) == "table" then return d.startTime, d.duration end
-        return nil, nil
-    end
-    if type(GetSpellCooldown) == "function" then return GetSpellCooldown(spell) end
-end
-
 function Api.Texture(spell)
     if C_Spell and type(C_Spell.GetSpellTexture) == "function" then
         return C_Spell.GetSpellTexture(kennung(spell))
@@ -183,24 +171,33 @@ local function RefreshKnownSpells()
     Api.ScanSpellbook(function(name) knownSpells[name] = true end)
 end
 
-local function IsOnCooldown(spell)
-    local start, duration = Api.Cooldown(spell)
-    if not start or not duration or duration <= 1.5 then return false end
-    return (start + duration - GetTime()) > 0
+-- Forever liefert manche Werte als "Secret": schon ein Vergleich wirft.
+-- Was geheim ist, gilt hier als castbar; der Client lehnt notfalls selbst ab.
+local function Plain(v)
+    if issecretvalue and issecretvalue(v) then return nil end
+    return v
+end
+
+-- Keiner der Buffs hat eine eigene Abklingzeit, deshalb keine Abfrage:
+-- Forever gibt sie als Secret zurueck, und ein Vergleich warf im Spiel.
+local function Castable(spell)
+    local usable, noMana = Api.IsUsable(spell)
+    usable, noMana = Plain(usable), Plain(noMana)
+    if usable == nil then return true end
+    return (usable and not noMana) and true or false
 end
 
 local function BuildVisible()
     wipe(visible)
     for _, e in ipairs(ns.Entries()) do
         if knownSpells[e.spell] then
-            local usable, noMana = Api.IsUsable(e.spell)
             visible[#visible + 1] = {
                 key     = e.key,
                 angle   = e.angle,
                 spell   = e.spell,
                 label   = e.spell,
                 texture = Api.Texture(e.spell),
-                usable  = (usable and not noMana and not IsOnCooldown(e.spell)) and true or false,
+                usable  = Castable(e.spell),
             }
         end
     end
@@ -548,7 +545,6 @@ function ns.Fassung()
     local paare = {
         { "Zauberbuch",  "C_SpellBook.GetNumSpellBookSkillLines", "GetNumSpellTabs" },
         { "Zaubername",  "C_SpellBook.GetSpellBookItemName",      "GetSpellBookItemName" },
-        { "Abklingzeit", "C_Spell.GetSpellCooldown",              "GetSpellCooldown" },
         { "Symbol",      "C_Spell.GetSpellTexture",               "GetSpellTexture" },
         { "Verwendbar",  "C_Spell.IsSpellUsable",                 "IsUsableSpell" },
     }

@@ -3,7 +3,7 @@
 ## Notes: Radial menu for priest buffs: hold the middle mouse button, group buffs on top, single-target buffs below.
 ## Notes-deDE: Radialmenü für Priester-Buffs: mittlere Maustaste halten, oben die Gruppenbuffs, unten dieselben für ein Ziel.
 ## Author: stephan
-## Version: 0.1.0
+## Version: 0.2.0
 ## IconTexture: Interface\Icons\Spell_Holy_WordFortitude
 ## SavedVariables: ForeverBuffWheelDB
 

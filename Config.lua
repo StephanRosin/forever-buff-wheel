@@ -22,6 +22,8 @@ ns.defaults = {
     { key = "fort",         angle = 225, spell = "Power Word: Fortitude" },
     { key = "spirit",       angle = 270, spell = "Divine Spirit" },
     { key = "shadow",       angle = 315, spell = "Shadow Protection" },
+    -- Nur auf sich selbst; sitzt deshalb auf der Seite, nicht in den Spalten.
+    { key = "innerFire",    angle = 0,   spell = "Inner Fire" },
 }
 
 ns.SLOTS = { 90, 45, 0, 315, 270, 225, 180, 135 }   -- im Uhrzeigersinn ab oben

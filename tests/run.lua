@@ -47,6 +47,7 @@ check("unten",       flick(0, -100),  "Divine Spirit")
 check("unten rechts", flick(70, -70), "Shadow Protection")
 -- Prayer of Spirit nicht gelernt: oben faellt auf den Nachbarn
 check("oben ohne Prayer of Spirit", flick(-5, 100) ~= "Prayer of Spirit", true)
+check("rechts = Inner Fire", flick(100, 0), "Inner Fire")
 check("Mitte = Abbruch", flick(5, 5), nil)
 
 -- Druecken castet nie, auch nicht den Fallback
@@ -55,7 +56,7 @@ button:GetScript("PreClick")(button, "LeftButton", true)
 check("Druck leert macrotext", M.attributes.macrotext, nil)
 button:GetScript("PreClick")(button, "LeftButton", false)
 button:GetScript("PostClick")(button, "LeftButton", false)
-check("Fallback = letzter Buff", M.attributes.macrotext, "/cast Prayer of Fortitude")
+check("Fallback = letzter Buff", M.attributes.macrotext, "/cast Inner Fire")
 
 -- Abschalten
 ns.SetBuffEnabled("fort", false)
@@ -65,6 +66,7 @@ ns.SetBuffEnabled("fort", true)
 -- Platz tauschen
 ns.SetBuffAngle("fort", 0)
 check("neuer Platz rechts", flick(100, 0), "Power Word: Fortitude")
+check("getauscht: Inner Fire", ns.BuffAngle("innerFire"), 225)
 ns.SetBuffAngle("fort", 270)
 check("getauscht: Divine Spirit", ns.BuffAngle("spirit"), 0)
 check("getauscht: Fortitude unten", flick(0, -100), "Power Word: Fortitude")
@@ -77,6 +79,16 @@ check("alte Taste frei", M.bindings.BUTTON3, nil)
 ForeverBuffWheelDB.key = false
 ns.ApplyBinding()
 check("keine Taste", next(M.bindings), nil)
+
+-- Forever: geheime Werte aus IsUsableSpell werfen bei jedem Vergleich
+local SECRET = setmetatable({}, { __lt = function() error("secret") end, __le = function() error("secret") end })
+issecretvalue = function(v) return v == SECRET end
+local echt = IsUsableSpell
+IsUsableSpell = function() return SECRET, SECRET end
+GetSpellCooldown = function() return SECRET, SECRET end
+ForeverBuffWheelDB.key = "BUTTON3"
+check("Secret: castet trotzdem", flick(-70, -70), "Inner Fire")
+IsUsableSpell, issecretvalue = echt, nil
 
 -- Im Kampf oeffnet nichts und das Attribut bleibt
 M.state.inCombat = true
