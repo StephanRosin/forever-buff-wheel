@@ -15,6 +15,8 @@ Buffing a raid means seven spells on seven buttons. Forever Buff Wheel puts them
 - Casts the **highest rank you know**, on your friendly target or on yourself if you have none.
 - Spells you have not learned yet stay hidden. Their neighbours take over the empty space, so the other buffs keep their direction.
 - Let go in the middle to cancel.
+- The global cooldown runs as a clock sweep over the icons.
+- **Group buffs show your candles:** Holy Candles for the first rank of Prayer of Fortitude, Sacred Candles for everything above. The number turns red at zero.
 - A buff you cannot cast right now (out of mana, missing reagent) is greyed out.
 
 ## In combat
