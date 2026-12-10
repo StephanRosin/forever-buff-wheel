@@ -41,7 +41,7 @@ L.OPT_PREVIEW = "Rad zeigen (4 s)"
 L.OPT_SHOW = "Im Rad anzeigen"
 L.OPT_POSITION = "Platz"
 L.OPT_NAME_POSITION = "Zaubername"
-L.OPT_PORTRAIT = "Porträt deiner Rasse und Klasse in der Mitte"
+L.OPT_PORTRAIT = "Porträt in der Mitte"
 L.NAME_BELOW = "Unter dem Rad"
 L.NAME_CENTER = "In der Mitte"
 

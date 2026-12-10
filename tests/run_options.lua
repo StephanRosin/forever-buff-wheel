@@ -32,6 +32,10 @@ end
 assert(spec, "keine Optionsseiten")
 check("deutsch", ns.L.OPT_POSITION, "Platz")
 check("zwei Seiten", ns.Window.PageCount(), 2)
+-- Das Fenster baut sich mit allen Gold-Teilen auf, beide Seiten
+check("Seite 1 oeffnet", (pcall(ns.Window.Open, 1)), true)
+check("Seite 2 oeffnet", (pcall(ns.Window.ShowPage, 2)), true)
+ns.Window.Toggle()
 
 local key, positions, shows = nil, {}, {}
 local missing = {}

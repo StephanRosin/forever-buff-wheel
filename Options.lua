@@ -41,7 +41,12 @@ local function slotChoices()
 end
 
 local function buffRows(page, d)
-    page[#page + 1] = { type = "header", label = function() return ns.EntryName(ns.FormsOf(d)) or d.key end }
+    page[#page + 1] = { type = "header", label = function() return ns.EntryName(ns.FormsOf(d)) or d.key end,
+        -- Das Zaubersymbol: hoechster gelernter Rang, sonst der erste.
+        icon = function()
+            local forms = ns.FormsOf(d)
+            return ns.Api.Texture(ns.Api.HighestKnown(forms) or forms[1][1])
+        end }
     page[#page + 1] = { type = "check", label = "OPT_SHOW",
         get = function() return ns.BuffEnabled(d.key) end,
         set = function(v) ns.SetBuffEnabled(d.key, v) end }
@@ -61,8 +66,8 @@ ns.On("PLAYER_LOGIN", function()
     if db.portrait ~= nil then ui.portrait = db.portrait end
 
     local spec = {
-        { type = "tab", label = "TAB_GENERAL" },
-        { type = "header", label = "OPT_KEY_HEADER" },
+        { type = "tab", label = "TAB_GENERAL", icon = "IconGeneral" },
+        { type = "header", label = "OPT_KEY_HEADER", icon = "IconKey" },
         { type = "keybind", label = "OPT_KEY",
           get = function() return ns.BindingKey() end,
           set = function(key)
@@ -70,7 +75,7 @@ ns.On("PLAYER_LOGIN", function()
               -- Im Kampf gesperrt; PLAYER_REGEN_ENABLED holt es nach.
               if not ns.ApplyBinding() then ns.Print(L.MSG_KEY_COMBAT) end
           end },
-        { type = "header", label = "OPT_SIZES" },
+        { type = "header", label = "OPT_SIZES", icon = "IconSizes" },
         slider("radius", "OPT_RADIUS", 60, 200),
         slider("outerRadius", "OPT_OUTER_RADIUS", 120, 320),
         slider("iconSize", "OPT_ICON", 24, 80),
@@ -85,7 +90,7 @@ ns.On("PLAYER_LOGIN", function()
         { type = "check", label = "OPT_PORTRAIT",
           get = function() return ui.portrait end,
           set = function(v) ui.portrait = v; db.portrait = v end },
-        { type = "header", label = "OPT_BACKDROP" },
+        { type = "header", label = "OPT_BACKDROP", icon = "IconOpacity" },
         slider("backdropAlpha", "OPT_BACKDROP_ALPHA", 0, 100, 100),
         { type = "check", label = "OPT_BACKDROP_MASK",
           get = function() return (ui.backdropStyle or "mask") == "mask" end,
@@ -97,7 +102,7 @@ ns.On("PLAYER_LOGIN", function()
         { type = "buttons", buttons = {
             { label = "OPT_PREVIEW", width = 160, onClick = function() SlashCmdList.FOREVERBUFFWHEEL("show") end },
         } },
-        { type = "tab", label = "TAB_BUFFS" },
+        { type = "tab", label = "TAB_BUFFS", icon = "IconWheel" },
     }
     local fixed = #spec
 

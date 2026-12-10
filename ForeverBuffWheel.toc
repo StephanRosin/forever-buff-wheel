@@ -18,6 +18,7 @@ Media.lua
 Config.lua
 Wheel.lua
 Input.lua
+Options\GoldArt.lua
 Options\Style.lua
 Options\Widgets.lua
 OptionsPanel.lua

@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Macht aus den Gold-Rohbildern (art/gold/*.png, Antigravity/Nano Banana,
+Magenta-Hintergrund) die Texturen des Optionsfensters: Media/Gold/<name>.tga,
+Seiten als Zweierpotenz, dazu Options/GoldArt.lua mit den Massen.
+
+Jede Textur liegt in doppelter Bildschirmgroesse vor (SCALE_UI = 0.5): ein
+Rand von 20 Textur-Pixeln wird im Spiel 10 px breit gezeichnet.
+Teile mit Rand werden als 9-Slice gezeichnet (Ecken fest, Kanten und Mitte
+gestreckt); l/r/t/b sind die Raender in Textur-Pixeln."""
+import os
+import numpy as np
+from PIL import Image, ImageFilter
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(HERE, "art", "gold")
+OUT = os.path.join(HERE, "Media", "Gold")
+LUA = os.path.join(HERE, "Options", "GoldArt.lua")
+MAGENTA = np.array([255.0, 0.0, 255.0])
+
+
+def keyed(name):
+    """Magenta raus: Alpha aus dem Magenta-Anteil, Farbe entmischt, Saum weg."""
+    a = np.asarray(Image.open(os.path.join(SRC, name + ".png")).convert("RGB")).astype(float)
+    magenta = np.minimum(a[..., 0], a[..., 2]) - a[..., 1]
+    alpha = np.clip(1 - (magenta - 40) / 170, 0, 1)
+    al = np.maximum(alpha, 1e-3)[..., None]
+    color = np.clip((a - (1 - al) * MAGENTA) / al, 0, 255)
+    # Rest-Stich: Rot und Blau zugleich ueber Gruen gibt es in Gold und Schiefer
+    # nicht, nur im Magenta halbdurchsichtiger Verlaeufe. Blau auf Gruen-Hoehe.
+    r, g, b = color[..., 0], color[..., 1], color[..., 2]
+    spill = (r > g + 8) & (b > g + 8)
+    color[..., 2] = np.where(spill, g * 0.7, b)
+    alpha[alpha < 0.15] = 0
+    im = Image.fromarray(np.dstack([color, alpha * 255]).astype(np.uint8), "RGBA")
+    im.putalpha(im.getchannel("A").filter(ImageFilter.MinFilter(3)))
+    return trim(im)
+
+
+def gilded(im, gold=(255, 186, 84)):
+    """Farbe durch Gold ersetzen, Helligkeit und Alpha bleiben: Verlaeufe ins
+    Magenta kommen sonst rot heraus."""
+    a = np.asarray(im).astype(float)
+    light = a[..., :3].max(axis=2, keepdims=True) / 255
+    rgb = np.clip(light * np.array(gold, dtype=float), 0, 255)
+    return Image.fromarray(np.dstack([rgb, a[..., 3:]]).astype(np.uint8), "RGBA")
+
+
+def trim(im):
+    return im.crop(im.getchannel("A").point(lambda v: 255 if v > 20 else 0).getbbox())
+
+
+def parts(im, axis):
+    """Zerlegt an durchsichtigen Luecken: axis 0 = nebeneinander, 1 = untereinander."""
+    filled = (np.asarray(im.getchannel("A")) > 20).any(axis=axis)
+    runs, start = [], None
+    for i, f in enumerate(filled):
+        if f and start is None:
+            start = i
+        if not f and start is not None:
+            runs.append((start, i)); start = None
+    if start is not None:
+        runs.append((start, len(filled)))
+    runs = [r for r in runs if r[1] - r[0] > 8]
+    boxes = [(a, 0, b, im.height) if axis == 0 else (0, a, im.width, b) for a, b in runs]
+    return [trim(im.crop(b)) for b in boxes]
+
+
+def pot(n):
+    p = 1
+    while p < n:
+        p *= 2
+    return p
+
+
+def hole(im, inset):
+    """Macht das Innere durchsichtig (der Fensterhintergrund kachelt darunter)."""
+    a = np.asarray(im).copy()
+    a[inset:-inset, inset:-inset, 3] = 0
+    return Image.fromarray(a, "RGBA")
+
+
+ART = {}
+
+
+def save(name, im, height=None, width=None, margins=(0, 0, 0, 0), tile=False):
+    """Speichert in doppelter Spielgroesse. height/width: Groesse im Spiel (px)."""
+    s = (2 * height / im.height) if height else (2 * width / im.width)
+    w, h = max(1, round(im.width * s)), max(1, round(im.height * s))
+    im = im.resize((w, h), Image.LANCZOS)
+    canvas = Image.new("RGBA", (pot(w), pot(h)), (0, 0, 0, 0))
+    canvas.paste(im, (0, 0))
+    canvas.save(os.path.join(OUT, name + ".tga"))
+    l, r, t, b = (round(m * s) for m in margins)
+    ART[name] = dict(w=w, h=h, tw=canvas.width, th=canvas.height, l=l, r=r, t=t, b=b)
+
+
+def background(name, src, brightness, size=256):
+    """Kachel aus einem nahtlosen Rohbild; beide Flaechen kommen aus B2 (das
+    eigene B1 zeigte beim Kacheln wiederkehrende Flecken)."""
+    im = Image.open(os.path.join(SRC, src + ".png")).convert("RGB").resize((size, size), Image.LANCZOS)
+    im = Image.fromarray(np.clip(np.asarray(im).astype(float) * brightness, 0, 255).astype(np.uint8)).convert("RGBA")
+    im.save(os.path.join(OUT, name + ".tga"))
+    ART[name] = dict(w=size, h=size, tw=size, th=size, l=0, r=0, t=0, b=0)
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    # Fensterrahmen: Ecken mit Ranken bis 140 px, Rand 40 px dick, innen leer.
+    save("Frame", hole(keyed("01"), 44), width=360, margins=(140, 140, 140, 140))
+    save("TitleBar", keyed("02"), height=30, margins=(24, 130, 0, 0))
+    closed, hovered = parts(keyed("03"), 0)
+    save("Close", closed, height=22); save("CloseHover", hovered, height=22)
+    save("Divider", keyed("04"), width=6)
+    save("NavSelected", gilded(keyed("05")), height=28, margins=(40, 0, 0, 0))
+    save("HeaderLine", keyed("10"), height=6, margins=(12, 70, 0, 0))
+    save("RowHover", keyed("11"), height=30, margins=(24, 24, 24, 24))
+    empty, checked = parts(keyed("12"), 0)
+    save("Check", empty, height=20); save("Checked", checked, height=20)
+    save("SliderTrack", keyed("13"), height=8, margins=(55, 55, 0, 0))
+    save("SliderFill", keyed("14"), height=6, margins=(110, 20, 0, 0))
+    save("SliderKnob", keyed("15"), height=20)
+    save("Field", keyed("16"), height=22, margins=(55, 55, 55, 55))
+    save("Dropdown", keyed("18"), height=22, margins=(55, 200, 55, 55))
+    normal, hover, pressed = parts(keyed("19"), 1)
+    for n, im in (("Button", normal), ("ButtonHover", hover), ("ButtonPressed", pressed)):
+        save(n, im, height=24, margins=(45, 45, 45, 45))
+    track, thumb = parts(keyed("21"), 0)
+    save("ScrollTrack", track, width=8, margins=(0, 0, 40, 40))
+    save("ScrollThumb", thumb, width=8, margins=(0, 0, 40, 40))
+    save("NavOrnament", keyed("B5"), width=110)
+    for name, src in (("IconGeneral", "23"), ("IconSizes", "26"), ("IconKey", "53"),
+                      ("IconOpacity", "76"), ("IconWheel", "84")):
+        save(name, keyed(src), height=18)
+    background("Background", "B2", 1.15)
+    background("NavBackground", "B2", 0.8)
+
+    with open(LUA, "w") as f:
+        f.write("-- Erzeugt von tools/make_gold, nicht von Hand aendern.\n")
+        f.write("local _, ns = ...\nns.GoldArt = {\n")
+        for name in sorted(ART):
+            a = ART[name]
+            f.write("    %s = { w = %d, h = %d, tw = %d, th = %d, l = %d, r = %d, t = %d, b = %d },\n"
+                    % (name, a["w"], a["h"], a["tw"], a["th"], a["l"], a["r"], a["t"], a["b"]))
+        f.write("}\n")
+    print("%d Texturen nach %s" % (len(ART), OUT))
+
+
+if __name__ == "__main__":
+    main()

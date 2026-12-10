@@ -16,5 +16,5 @@ else
 fi
 rm -rf "$ZIEL"; mkdir -p "$ZIEL"
 cd "$HERE"
-cp --parents ForeverBuffWheel.toc *.lua Locales/*.lua Options/*.lua Media/Portraits/*.tga "$ZIEL/"
+cp --parents ForeverBuffWheel.toc *.lua Locales/*.lua Options/*.lua Media/Portraits/*.tga Media/Gold/*.tga "$ZIEL/"
 echo "Eingespielt nach $ZIEL"

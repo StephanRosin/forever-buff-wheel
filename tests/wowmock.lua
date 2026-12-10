@@ -95,6 +95,7 @@ M.state = {
 }
 
 function UnitClass() return "x", M.state.class end
+function GetBindingText(key) return key end
 function UnitRace() return "x", M.state.race or "Scourge" end
 function UnitSex() return M.state.sex or 3 end
 function UnitFactionGroup() return M.state.faction or "Alliance" end
