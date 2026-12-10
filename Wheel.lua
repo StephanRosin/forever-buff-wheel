@@ -111,7 +111,6 @@ local function Build()
     -- unsichtbar -- das wirft keinen Fehler.
     backdrop = frame:CreateTexture(nil, "BACKGROUND")
     backdrop:SetPoint("CENTER")
-    backdrop:SetSize(ui.backdropSize, ui.backdropSize)
     backdrop:SetAlpha(ui.backdropAlpha)
     Wheel:SetBackdropStyle(ui.backdropStyle)
 
@@ -157,6 +156,12 @@ function Wheel:Open(entries, cx, cy)
 
     backdrop:SetAlpha(ui.backdropAlpha)   -- kann sich in den Optionen geaendert haben
 
+    -- Der aeussere Ring zaehlt nur, wenn dort etwas steht.
+    local outerShown = false
+    for _, e in ipairs(entries) do if e.ring == "o" then outerShown = true end end
+    local edge = (outerShown and ui.outerRadius or ui.radius) + ui.iconSelected / 2
+    backdrop:SetSize(2 * edge + 20, 2 * edge + 20)
+
     -- Name in der Mitte oder unter dem Rad. Unten: Abstand aus der Icon-Groesse,
     -- sonst ueberdeckt ihn das hervorgehobene untere Icon.
     nameText:ClearAllPoints()
@@ -164,7 +169,7 @@ function Wheel:Open(entries, cx, cy)
         nameText:SetPoint("CENTER", frame, "CENTER", 0, 0)
         nameText:SetWidth(2 * (ui.radius - ui.iconSelected / 2) - 8)
     else
-        nameText:SetPoint("CENTER", frame, "CENTER", 0, -(ui.radius + ui.iconSelected / 2 + 24))
+        nameText:SetPoint("CENTER", frame, "CENTER", 0, -(edge + 24))
         nameText:SetWidth(0)
     end
     nameText:SetText("")
@@ -205,7 +210,7 @@ function Wheel:Update(elapsed, index)
     elapsedTotal = elapsedTotal + (elapsed or 0)
     local t = min(elapsedTotal / ui.openTime, 1)
     local ease = 1 - (1 - t) * (1 - t) * (1 - t)          -- ease-out kubisch
-    local r = ui.radius * (ui.startRadius + (1 - ui.startRadius) * ease)
+    local grow = ui.startRadius + (1 - ui.startRadius) * ease
 
     frame:SetAlpha(ease)
 
@@ -213,6 +218,7 @@ function Wheel:Update(elapsed, index)
         local e = shown[i]
         if e then
             local a = rad(e.angle)
+            local r = (e.ring == "o" and ui.outerRadius or ui.radius) * grow
             s:ClearAllPoints()
             s:SetPoint("CENTER", frame, "CENTER", cos(a) * r, sin(a) * r)
 

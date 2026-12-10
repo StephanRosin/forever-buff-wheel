@@ -45,9 +45,14 @@ for _, o in ipairs(spec) do
         if not ns.Locales.enUS[b.label] then missing[#missing + 1] = b.label end
     end
 end
-for _, a in ipairs(ns.SLOTS) do
-    if not ns.Locales.deDE["SLOT_" .. a] then missing[#missing + 1] = "SLOT_" .. a end
+for _, slots in ipairs({ ns.INNER_SLOTS, ns.OUTER_SLOTS }) do
+    for _, slot in ipairs(slots) do
+        local text = ns.SlotLabel(slot)
+        if text:find("SLOT_") then missing[#missing + 1] = slot .. "=" .. text end
+    end
 end
+check("Platzname aussen", ns.SlotLabel("o67.5"), "Aussen: zwischen Oben und Oben rechts")
+check("24 Plaetze", #ns.INNER_SLOTS + #ns.OUTER_SLOTS, 24)
 check("Texte vorhanden", table.concat(missing, ","), "")
 check("je Buff Platz und An/Aus", #positions .. "/" .. #shows, #ns.defaults .. "/" .. #ns.defaults)
 
@@ -79,8 +84,8 @@ ForeverBuffWheel_OnAddonCompartmentClick()
 ns.Window.Toggle = echtesToggle
 check("Klick im Sammelmenue oeffnet", opened, true)
 
-positions[1].set(0)                          -- Prayer of Fortitude nach rechts
-check("Platz gesetzt", positions[1].get(), 0)
+positions[1].set("i0")                          -- Prayer of Fortitude nach rechts
+check("Platz gesetzt", positions[1].get(), "i0")
 shows[1].set(false)
 check("abgeschaltet", ns.BuffEnabled(ns.defaults[1].key), false)
 

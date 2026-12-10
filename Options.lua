@@ -6,7 +6,7 @@ Taste, Groessen und Hintergrund; Buffs mit An/Aus und Platz je Buff.
 local ADDON, ns = ...
 local L, ui = ns.L, ns.ui
 
-local SIZE_KEYS = { "radius", "iconSize", "iconSelected", "deadZone", "backdropAlpha" }
+local SIZE_KEYS = { "radius", "outerRadius", "iconSize", "iconSelected", "deadZone", "backdropAlpha" }
 
 -- Ein Wert aus ns.ui, kontoweit gespeichert; wirkt beim naechsten Oeffnen.
 local function slider(key, label, min, max, scale)
@@ -16,21 +16,39 @@ local function slider(key, label, min, max, scale)
              set = function(v) ui[key] = v / scale; ns.AccountDB()[key] = ui[key] end }
 end
 
+local NAMED = { [90] = true, [45] = true, [0] = true, [315] = true,
+                [270] = true, [225] = true, [180] = true, [135] = true }
+
+-- "Innen: Oben", "Aussen: Oben", "Aussen: zwischen Oben und Oben rechts".
+local function slotLabel(slot)
+    local ring, angle = ns.ParseSlot(slot)
+    local where
+    if NAMED[angle] then
+        where = L["SLOT_" .. angle]
+    else
+        where = L.SLOT_BETWEEN:format(L["SLOT_" .. (angle + 22.5) % 360], L["SLOT_" .. (angle - 22.5) % 360])
+    end
+    return (ring == "o" and L.RING_OUTER or L.RING_INNER) .. ": " .. where
+end
+ns.SlotLabel = slotLabel
+
 local function slotChoices()
     local list = {}
-    for _, angle in ipairs(ns.SLOTS) do list[#list + 1] = { value = angle, label = L["SLOT_" .. angle] } end
+    for _, slots in ipairs({ ns.INNER_SLOTS, ns.OUTER_SLOTS }) do
+        for _, slot in ipairs(slots) do list[#list + 1] = { value = slot, label = slotLabel(slot) } end
+    end
     return list
 end
 
 local function buffRows(page, d)
-    page[#page + 1] = { type = "header", label = function() return L["BUFF_" .. d.key] end }
+    page[#page + 1] = { type = "header", label = function() return table.concat(ns.SpellsOf(d), " / ") end }
     page[#page + 1] = { type = "check", label = "OPT_SHOW",
         get = function() return ns.BuffEnabled(d.key) end,
         set = function(v) ns.SetBuffEnabled(d.key, v) end }
     page[#page + 1] = { type = "select", label = "OPT_POSITION", choices = slotChoices,
-        get = function() return ns.BuffAngle(d.key) end,
+        get = function() return ns.BuffSlot(d.key) end,
         -- Ein belegter Platz wird getauscht; die andere Zeile aendert sich mit.
-        set = function(v) ns.SetBuffAngle(d.key, v); ns.RefreshOptions() end }
+        set = function(v) ns.SetBuffSlot(d.key, v); ns.RefreshOptions() end }
 end
 
 ns.On("PLAYER_LOGIN", function()
@@ -53,6 +71,7 @@ ns.On("PLAYER_LOGIN", function()
           end },
         { type = "header", label = "OPT_SIZES" },
         slider("radius", "OPT_RADIUS", 60, 200),
+        slider("outerRadius", "OPT_OUTER_RADIUS", 120, 320),
         slider("iconSize", "OPT_ICON", 24, 80),
         slider("iconSelected", "OPT_ICON_SELECTED", 24, 110),
         slider("deadZone", "OPT_DEADZONE", 0, 100),
@@ -76,6 +95,10 @@ ns.On("PLAYER_LOGIN", function()
         } },
         { type = "tab", label = "TAB_BUFFS" },
     }
-    for _, d in ipairs(ns.defaults) do buffRows(spec, d) end
+    -- Die Klasse steht erst beim Login sicher fest (Input.lua setzt sie).
+    ns.SetClass(select(2, UnitClass("player")))
+    for _, d in ipairs(ns.defaults) do
+        if ns.ForMyFaction(d) then buffRows(spec, d) end
+    end
     ns.BuildOptions(spec)
 end)

@@ -80,11 +80,11 @@ check("abgeschaltet nicht waehlbar", flick(-70, -70) ~= "Power Word: Fortitude",
 ns.SetBuffEnabled("fort", true)
 
 -- Platz tauschen
-ns.SetBuffAngle("fort", 0)
+ns.SetBuffSlot("fort", "i0")
 check("neuer Platz rechts", flick(100, 0), "Power Word: Fortitude")
-check("getauscht: Inner Fire", ns.BuffAngle("innerFire"), 225)
-ns.SetBuffAngle("fort", 270)
-check("getauscht: Divine Spirit", ns.BuffAngle("spirit"), 0)
+check("getauscht: Inner Fire", ns.BuffSlot("innerFire"), "i225")
+ns.SetBuffSlot("fort", "i270")
+check("getauscht: Divine Spirit", ns.BuffSlot("spirit"), "i0")
 check("getauscht: Fortitude unten", flick(0, -100), "Power Word: Fortitude")
 
 -- Taste aendern / entfernen

@@ -26,7 +26,7 @@ local ui = ns.ui
 local sqrt, deg, atan2, abs = math.sqrt, math.deg, math.atan2, math.abs
 local BOOK = BOOKTYPE_SPELL or "spell"
 
-local isPriest   = false
+local active      = false   -- die Klasse hat Buffs (Schurken nicht)
 local open        = false
 local previewMode = false
 local visible     = {}
@@ -229,23 +229,38 @@ local function Castable(spell)
     return (usable and not noMana) and true or false
 end
 
+-- Der erste gelernte Zauber eines Eintrags (Ice Armor vor Frost Armor).
+local function FirstKnown(spells)
+    for _, spell in ipairs(spells) do
+        if knownSpells[spell] then return spell end
+    end
+end
+
 local function BuildVisible()
     wipe(visible)
     for _, e in ipairs(ns.Entries()) do
-        if knownSpells[e.spell] then
+        local spell = FirstKnown(e.spells)
+        if spell then
             visible[#visible + 1] = {
                 key     = e.key,
+                ring    = e.ring,
                 angle   = e.angle,
-                spell   = e.spell,
-                label   = e.spell,
-                texture = Api.Texture(e.spell),
-                showCooldown = function(cd) Api.ShowCooldown(cd, e.spell) end,
-                count   = Api.ReagentCount(e.spell, e.reagent),
-                usable  = Castable(e.spell),
+                spell   = spell,
+                label   = spell,
+                texture = Api.Texture(spell),
+                showCooldown = function(cd) Api.ShowCooldown(cd, spell) end,
+                count   = Api.ReagentCount(spell, e.reagent),
+                usable  = Castable(spell),
             }
         end
     end
 end
+
+local function HasOuter()
+    for _, e in ipairs(visible) do if e.ring == "o" then return true end end
+    return false
+end
+ns.HasOuter = HasOuter
 
 -- --------------------------------------------------------------------------
 -- Auswahl -- rein ueber den Winkel, nie ueber die Icon-Position
@@ -257,17 +272,28 @@ local function UpdateSelection()
 
     local dx, dy = x - centerX, y - centerY
     local dist = sqrt(dx * dx + dy * dy)
-    if dist < ui.deadZone or dist > ui.maxDistance then
+    local outer = HasOuter()
+    local reachEnd = (outer and ui.outerRadius or ui.radius) + ui.reach
+    if dist < ui.deadZone or dist > reachEnd then
         selection = nil
         return
     end
 
+    -- Ring nach Entfernung: hinter der Mitte zwischen beiden Ringen der aeussere.
+    -- Ist der gewaehlte Ring leer, gilt der andere.
+    local ring = (outer and dist > (ui.radius + ui.outerRadius) / 2) and "o" or "i"
+    local any = false
+    for _, e in ipairs(visible) do if e.ring == ring then any = true break end end
+    if not any then ring = (ring == "o") and "i" or "o" end
+
     local angle = deg(atan2(dy, dx)) % 360
     local best, bestDiff
     for i, e in ipairs(visible) do
-        local d = abs(angle - e.angle) % 360
-        if d > 180 then d = 360 - d end
-        if (not bestDiff) or d < bestDiff then best, bestDiff = i, d end
+        if e.ring == ring then
+            local d = abs(angle - e.angle) % 360
+            if d > 180 then d = 360 - d end
+            if (not bestDiff) or d < bestDiff then best, bestDiff = i, d end
+        end
     end
     selection = best
 end
@@ -301,7 +327,7 @@ end
 -- --------------------------------------------------------------------------
 local driver = CreateFrame("Frame")
 driver:SetScript("OnUpdate", function(_, elapsed)
-    if not isPriest or testMode then return end
+    if not active or testMode then return end
 
     if previewMode then
         UpdateSelection()
@@ -372,7 +398,7 @@ castButton:SetScript("PreClick", function(self, button, down)
     local entry = selection and visible[selection]
     if open and entry and entry.usable then
         SetCastSpell(self, entry.spell)
-        ForeverBuffWheelDB.fallback = entry.spell
+        ns.SetFallback(entry.spell)
         Debug("  -> caste " .. entry.spell)
     else
         SetCastSpell(self, nil)                     -- Abbruch: nichts casten
@@ -389,7 +415,7 @@ castButton:SetScript("PostClick", function(self, button, down)
     if down then return end
     CloseWheel()
     if InCombatLockdown() then return end
-    SetCastSpell(self, ForeverBuffWheelDB.fallback)
+    SetCastSpell(self, ns.Fallback())
 end)
 
 -- --------------------------------------------------------------------------
@@ -406,8 +432,8 @@ local function ApplyBinding()
 end
 
 local function RestoreFallbackAttribute()
-    if InCombatLockdown() or not ForeverBuffWheelDB.fallback then return end
-    SetCastSpell(castButton, ForeverBuffWheelDB.fallback)
+    if InCombatLockdown() or not ns.Fallback() then return end
+    SetCastSpell(castButton, ns.Fallback())
 end
 
 -- RegisterEvent wirft bei einem unbekannten Event-Namen einen FEHLER und
@@ -442,11 +468,10 @@ SafeRegister(events, "PLAYER_LOGIN", "PLAYER_REGEN_ENABLED", "SPELLS_CHANGED", "
 events:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_LOGIN" then
         ForeverBuffWheelDB = ForeverBuffWheelDB or {}
-        if ForeverBuffWheelDB.fallback == nil then ForeverBuffWheelDB.fallback = "Power Word: Fortitude" end
-
         local _, class = UnitClass("player")
-        isPriest = (class == ns.CLASS)
-        if not isPriest then
+        ns.SetClass(class)
+        active = #ns.defaults > 0
+        if not active then
             driver:SetScript("OnUpdate", nil)
             return
         end
@@ -468,7 +493,7 @@ events:SetScript("OnEvent", function(_, event)
         end
 
     elseif event == "PLAYER_REGEN_ENABLED" then
-        if isPriest then
+        if active then
             RestoreFallbackAttribute()
             ApplyBinding()
         end
@@ -477,7 +502,7 @@ events:SetScript("OnEvent", function(_, event)
         if open then ns.Wheel:RefreshCooldowns() end
 
     else -- SPELLS_CHANGED
-        if isPriest then RefreshKnownSpells() end
+        if active then RefreshKnownSpells() end
     end
 end)
 
@@ -491,8 +516,8 @@ SLASH_FOREVERBUFFWHEEL2 = "/bwheel"
 SlashCmdList["FOREVERBUFFWHEEL"] = function(msg)
     msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
 
-    if not isPriest then
-        Say("nur fuer Priester aktiv.")
+    if not active then
+        Say("fuer diese Klasse gibt es keine Buffs.")
         return
     end
 
@@ -516,7 +541,8 @@ SlashCmdList["FOREVERBUFFWHEEL"] = function(msg)
             RefreshKnownSpells()
             local spell
             for _, e in ipairs(ns.defaults) do
-                if knownSpells[e.spell] then spell = e.spell break end
+                spell = FirstKnown(ns.SpellsOf(e))
+                if spell then break end
             end
             SetCastSpell(castButton, spell)
             Say("Testmodus AN -- Rad ist abgeschaltet, Attribut fest auf: " .. tostring(spell))
@@ -562,7 +588,7 @@ SlashCmdList["FOREVERBUFFWHEEL"] = function(msg)
             :format(tostring(keyDown),
                     (keyDown == "1") and "DRUECKEN" or "LOSLASSEN"))
         Say(("%d Eintraege sichtbar, Fallback: %s")
-            :format(#visible, tostring(ForeverBuffWheelDB.fallback)))
+            :format(#visible, tostring(ns.Fallback())))
         for _, e in ipairs(visible) do
             Say(("  %-11s %3d Grad  %s"):format(
                 e.key, e.angle, e.usable and "castbar" or "gesperrt"))
@@ -635,7 +661,7 @@ function ns.Fassung()
     if fehlt == 0 and pcall(RefreshKnownSpells) then
         local da, weg = {}, {}
         for _, e in ipairs(ns.defaults) do
-            local ziel = knownSpells[e.spell] and da or weg
+            local ziel = FirstKnown(ns.SpellsOf(e)) and da or weg
             ziel[#ziel + 1] = e.key
         end
         zeilen[#zeilen + 1] = "gelernt:       " .. (#da > 0 and table.concat(da, ", ") or "(keiner)")

@@ -94,7 +94,9 @@ M.state = {
     unusable     = {},
 }
 
-function UnitClass() return "Priest", M.state.class end
+function UnitClass() return "x", M.state.class end
+function UnitFactionGroup() return M.state.faction or "Alliance" end
+C_AddOns = { IsAddOnLoaded = function(name) return M.state.loaded and M.state.loaded[name] or false end }
 M.state.ids, M.state.items = {}, {}
 function GetItemCount(id) return M.state.items[id] or 0 end
 function GetSpellBookItemInfo(i)
