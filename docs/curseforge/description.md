@@ -26,6 +26,7 @@ The game does not let addons change what a key casts during combat. Out of comba
 - **Any key:** the middle mouse button by default, or mouse button 4 or 5, or a keyboard key, with or without Shift, Ctrl or Alt.
 - **Switch each buff on or off.**
 - **Move each buff** to any of eight places on the wheel. Pick a taken place and the two buffs swap.
+- Spell name in the middle of the wheel or below it.
 - Radius, icon size, the size of the highlighted icon, the dead zone in the middle, background opacity.
 - A preview button shows the wheel for four seconds while you adjust it.
 
