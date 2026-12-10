@@ -94,6 +94,11 @@ M.state = {
 }
 
 function UnitClass() return "Priest", M.state.class end
+M.state.ids, M.state.items = {}, {}
+function GetItemCount(id) return M.state.items[id] or 0 end
+function GetSpellBookItemInfo(i)
+    return "SPELL", M.state.ids[GetSpellBookItemName(i)]
+end
 -- Vier Rueckgaben wie im Spiel; die vierte ist die Interface-Nummer.
 M.build = { "2.5.6", "69110", "Aug 12 2026", 20506 }
 function GetBuildInfo() return M.build[1], M.build[2], M.build[3], M.build[4] end

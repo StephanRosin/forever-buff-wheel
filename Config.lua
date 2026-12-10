@@ -15,10 +15,17 @@ local ADDON, ns = ...
 --
 -- shortcut: nur Priester; Magier/Druiden brauchen eine eigene Liste je Klasse.
 ns.CLASS = "PRIEST"
+-- Reagenzien der Gruppenbuffs je Rang (Zauber-ID des hoechsten gelernten
+-- Rangs -> Gegenstand), sonst "default". Nur Prayer of Fortitude Rang 1
+-- (21562) braucht die Holy Candle, alles andere die Sacred Candle.
+local HOLY_CANDLE, SACRED_CANDLE = 17028, 17029
 ns.defaults = {
-    { key = "prayerFort",   angle = 135, spell = "Prayer of Fortitude" },
-    { key = "prayerSpirit", angle = 90,  spell = "Prayer of Spirit" },
-    { key = "prayerShadow", angle = 45,  spell = "Prayer of Shadow Protection" },
+    { key = "prayerFort",   angle = 135, spell = "Prayer of Fortitude",
+      reagent = { [21562] = HOLY_CANDLE, default = SACRED_CANDLE } },
+    { key = "prayerSpirit", angle = 90,  spell = "Prayer of Spirit",
+      reagent = { default = SACRED_CANDLE } },
+    { key = "prayerShadow", angle = 45,  spell = "Prayer of Shadow Protection",
+      reagent = { default = SACRED_CANDLE } },
     { key = "fort",         angle = 225, spell = "Power Word: Fortitude" },
     { key = "spirit",       angle = 270, spell = "Divine Spirit" },
     { key = "shadow",       angle = 315, spell = "Shadow Protection" },
@@ -83,7 +90,8 @@ function ns.Entries()
     local list = {}
     for _, d in ipairs(ns.defaults) do
         if ns.BuffEnabled(d.key) then
-            list[#list + 1] = { key = d.key, spell = d.spell, angle = ns.BuffAngle(d.key) }
+            list[#list + 1] = { key = d.key, spell = d.spell, reagent = d.reagent,
+                                angle = ns.BuffAngle(d.key) }
         end
     end
     return list

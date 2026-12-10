@@ -36,6 +36,10 @@ local function CreateSlice(parent)
     s.cooldown:SetAllPoints(true)
     if s.cooldown.SetHideCountdownNumbers then s.cooldown:SetHideCountdownNumbers(true) end
 
+    -- Reagenzien der Gruppenbuffs, unten rechts wie auf einer Aktionsleiste.
+    s.count = s.cooldown:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+    s.count:SetPoint("BOTTOMRIGHT", s, "BOTTOMRIGHT", -2, 2)
+
     s.glow = s:CreateTexture(nil, "OVERLAY")
     s.glow:SetPoint("CENTER")
     s.glow:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
@@ -144,6 +148,8 @@ function Wheel:Open(entries, cx, cy)
             end
             s.glow:Hide()
             Wheel.ShowCooldown(s, e)
+            s.count:SetText(e.count and tostring(e.count) or "")
+            if e.count == 0 then s.count:SetTextColor(1, 0.3, 0.3) else s.count:SetTextColor(1, 1, 1) end
             s:Show()
         else
             s:Hide()

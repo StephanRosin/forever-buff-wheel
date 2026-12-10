@@ -120,6 +120,23 @@ check("kein GCD: Rahmen leer", cds[1].cd, nil)
 button:GetScript("PreClick")(button, "LeftButton", false)
 button:GetScript("PostClick")(button, "LeftButton", false)
 
+-- Reagenzien je Rang: Prayer of Fortitude R1 Holy Candle, R2 Sacred Candle
+M.state.items[17028], M.state.items[17029] = 7, 42
+M.state.ids["Prayer of Fortitude"] = 21562
+local slot = ns.Api.ReagentCount
+local function zaehle(spell)
+    events:GetScript("OnEvent")(events, "SPELLS_CHANGED")
+    for _, d in ipairs(ns.defaults) do
+        if d.spell == spell then return slot(spell, d.reagent) end
+    end
+end
+check("PoF Rang 1: Holy Candle", zaehle("Prayer of Fortitude"), 7)
+M.state.ids["Prayer of Fortitude"] = 21564
+check("PoF Rang 2: Sacred Candle", zaehle("Prayer of Fortitude"), 42)
+check("Einzelbuff ohne Reagenz", zaehle("Power Word: Fortitude"), nil)
+M.state.items[17029] = nil
+check("keine Kerzen: 0", zaehle("Prayer of Fortitude"), 0)
+
 -- Im Kampf oeffnet nichts und das Attribut bleibt
 M.state.inCombat = true
 local vorher = M.attributes.macrotext

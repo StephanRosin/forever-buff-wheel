@@ -101,6 +101,14 @@ function Api.SpellbookAvailable()
        and type(GetSpellBookItemName) == "function"
 end
 
+-- Hoechste Zauber-ID je Name = hoechster gelernter Rang (falls das Buch
+-- mehrere Raenge zeigt).
+local function merkeID(name, id)
+    if type(id) == "number" and (not spellIDs[name] or id > spellIDs[name]) then
+        spellIDs[name] = id
+    end
+end
+
 -- Ruft merke(name) fuer jeden Eintrag im Zauberbuch auf.
 function Api.ScanSpellbook(merke)
     wipe(spellIDs)
@@ -118,7 +126,7 @@ function Api.ScanSpellbook(merke)
                         -- Zauber-ID gleich mitnehmen, wenn verfuegbar.
                         if type(C_SpellBook.GetSpellBookItemInfo) == "function" then
                             local info = C_SpellBook.GetSpellBookItemInfo(j, b)
-                            if info and info.spellID then spellIDs[name] = info.spellID end
+                            if info then merkeID(name, info.spellID) end
                         end
                     end
                 end
@@ -134,7 +142,12 @@ function Api.ScanSpellbook(merke)
         if offset and numSpells then
             for i = offset + 1, offset + numSpells do
                 local name = GetSpellBookItemName(i, BUCH)
-                if name then merke(name) end
+                if name then
+                    merke(name)
+                    if type(GetSpellBookItemInfo) == "function" then
+                        merkeID(name, select(2, GetSpellBookItemInfo(i, BUCH)))
+                    end
+                end
             end
         end
     end
@@ -143,6 +156,16 @@ end
 -- Die neuen Funktionen bevorzugt mit der ID ansprechen.
 local function kennung(spell)
     return spellIDs[spell] or spell
+end
+
+-- Anzahl der Reagenzien fuer den hoechsten gelernten Rang; nil ohne Reagenz.
+function Api.ReagentCount(spell, reagent)
+    if not reagent then return nil end
+    local item = reagent[spellIDs[spell]] or reagent.default
+    local f = (C_Item and C_Item.GetItemCount) or GetItemCount
+    if type(f) ~= "function" then return nil end
+    local ok, n = pcall(f, item)
+    return ok and n or 0
 end
 
 -- Zeigt die Abklingzeit des Zaubers (meist die globale) im Cooldown-Rahmen.
@@ -217,6 +240,7 @@ local function BuildVisible()
                 label   = e.spell,
                 texture = Api.Texture(e.spell),
                 showCooldown = function(cd) Api.ShowCooldown(cd, e.spell) end,
+                count   = Api.ReagentCount(e.spell, e.reagent),
                 usable  = Castable(e.spell),
             }
         end
@@ -570,6 +594,7 @@ function ns.Fassung()
         { "Zaubername",  "C_SpellBook.GetSpellBookItemName",      "GetSpellBookItemName" },
         { "Symbol",      "C_Spell.GetSpellTexture",               "GetSpellTexture" },
         { "Abklingzeit", "C_Spell.GetSpellCooldownDuration",      "GetSpellCooldown" },
+        { "Reagenzien",  "C_Item.GetItemCount",                   "GetItemCount" },
         { "Verwendbar",  "C_Spell.IsSpellUsable",                 "IsUsableSpell" },
     }
     local function hat(pfad)
