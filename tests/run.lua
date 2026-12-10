@@ -9,7 +9,7 @@ end
 
 local events, driver
 for _, f in ipairs(M.frames) do
-    if f._events and f._events["SPELLS_CHANGED"] then events = f end
+    if f._events and f._events["SPELL_UPDATE_COOLDOWN"] then events = f end
     if f:GetScript("OnUpdate") then driver = f end
 end
 local button = M.byName["ForeverBuffWheelCastButton"]
@@ -125,19 +125,24 @@ button:GetScript("PostClick")(button, "LeftButton", false)
 -- Reagenzien je Rang: Prayer of Fortitude R1 Holy Candle, R2 Sacred Candle
 M.state.items[17028], M.state.items[17029] = 7, 42
 M.state.ids["Prayer of Fortitude"] = 21562
-local slot = ns.Api.ReagentCount
-local function zaehle(spell)
-    events:GetScript("OnEvent")(events, "SPELLS_CHANGED")
+local Api = ns.Api
+local function zaehle(key)
     for _, d in ipairs(ns.defaults) do
-        if d.spell == spell then return slot(spell, d.reagent) end
+        if d.key == key then return Api.ReagentCount(Api.HighestKnown(ns.FormsOf(d)), d.reagent) end
     end
 end
-check("PoF Rang 1: Holy Candle", zaehle("Prayer of Fortitude"), 7)
+check("PoF Rang 1: Holy Candle", zaehle("prayerFort"), 7)
 M.state.ids["Prayer of Fortitude"] = 21564
-check("PoF Rang 2: Sacred Candle", zaehle("Prayer of Fortitude"), 42)
-check("Einzelbuff ohne Reagenz", zaehle("Power Word: Fortitude"), nil)
+check("PoF Rang 2: Sacred Candle", zaehle("prayerFort"), 42)
+check("Einzelbuff ohne Reagenz", zaehle("fort"), nil)
 M.state.items[17029] = nil
-check("keine Kerzen: 0", zaehle("Prayer of Fortitude"), 0)
+check("keine Kerzen: 0", zaehle("prayerFort"), 0)
+
+-- Hoechster Rang, Name aus dem Client, unbekannte ID faellt weg
+check("hoechster Rang", Api.HighestKnown({ { 1243, 1244, 10938 } }), 10938)
+check("Name aus dem Client", Api.Name(10938), "Power Word: Fortitude")
+check("unbekannte ID: kein Name", Api.Name(999999), nil)
+check("unbekannte Form: Eintrag fehlt", ns.EntryName({ { 999999 } }), nil)
 
 check("kein Text am Cooldown-Rahmen", textOnCooldown, false)
 

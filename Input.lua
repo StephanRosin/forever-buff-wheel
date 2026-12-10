@@ -24,7 +24,6 @@ local ADDON, ns = ...
 local ui = ns.ui
 
 local sqrt, deg, atan2, abs = math.sqrt, math.deg, math.atan2, math.abs
-local BOOK = BOOKTYPE_SPELL or "spell"
 
 local active      = false   -- die Klasse hat Buffs (Schurken nicht)
 local open        = false
@@ -33,7 +32,6 @@ local visible     = {}
 local selection
 local centerX, centerY
 local testMode    = false   -- /buffwheel clicktest
-local knownSpells  = {}
 
 local function Say(msg)
     DEFAULT_CHAT_FRAME:AddMessage("|cffa335eeForever Buff Wheel:|r " .. msg)
@@ -59,198 +57,127 @@ castButton:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 0, 0)
 castButton:RegisterForClicks("AnyDown", "AnyUp")
 
 -- --------------------------------------------------------------------------
--- Datenerhebung
+-- Zauberdaten -- alles ueber die Zauber-ID, alles aus dem Client
 -- --------------------------------------------------------------------------
---[[---------------------------------------------------------------------------
-Zwischenschicht fuer Zauberbuch und Zauber.
-
-TBC (2.5.6) bietet globale Funktionen, WoW Forever (1.60.x) dieselben Daten
-unter C_SpellBook und C_Spell. Alles unten ist mit /fassung probe am laufenden
-Client abgelesen:
-
-    GetNumSpellTabs      -> C_SpellBook.GetNumSpellBookSkillLines
-    GetSpellTabInfo      -> C_SpellBook.GetSpellBookSkillLineInfo
-                            (Tabelle: itemIndexOffset, numSpellBookItems, name)
-    GetSpellBookItemName -> C_SpellBook.GetSpellBookItemName(index, bank)
-                            bank = Enum.SpellBookSpellBank.Player = 0
-    GetSpellTexture      -> C_Spell.GetSpellTexture
-    IsUsableSpell        -> C_Spell.IsSpellUsable
-
-Die neuen C_Spell-Funktionen bekommen die ZAUBER-ID, nicht den Namen: Beim
-Durchlauf des Zauberbuchs liefert GetSpellBookItemInfo sie gleich mit, also
-wird sie gemerkt. So haengt nichts daran, ob die neuen Funktionen auch Namen
-annehmen -- das waere eine Annahme gewesen.
------------------------------------------------------------------------------]]
+--[[ Config.lua nennt je Eintrag die IDs aller Raenge. Ob ein Rang gelernt ist,
+der Name in der Sprache des Clients, Symbol, Abklingzeit und ob der Zauber
+gerade geht: alles fragt der Client per ID (WoW Forever unter C_SpellBook
+und C_Spell, TBC unter den alten globalen Namen). Eine ID, die der Client
+nicht kennt, hat keinen Namen und faellt weg. So kommt das Addon ohne
+englische Zaubernamen aus. Vorbild: Raid/BuffData.lua in Forever Unit Frames. ]]
 local Api = {}
-local spellIDs = {}        -- Name -> Zauber-ID, beim Durchlauf gefuellt
 
-local function hatBuch()
-    return C_SpellBook
-       and type(C_SpellBook.GetNumSpellBookSkillLines) == "function"
-       and type(C_SpellBook.GetSpellBookItemName) == "function"
+-- Forever liefert manche Werte als "Secret": schon ein Vergleich wirft.
+local function Plain(v)
+    if issecretvalue and issecretvalue(v) then return nil end
+    return v
 end
 
-local function bank()
-    return (Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player) or 0
-end
-
-function Api.SpellbookAvailable()
-    if hatBuch() then return true end
-    return type(GetNumSpellTabs) == "function"
-       and type(GetSpellTabInfo) == "function"
-       and type(GetSpellBookItemName) == "function"
-end
-
--- Hoechste Zauber-ID je Name = hoechster gelernter Rang (falls das Buch
--- mehrere Raenge zeigt).
-local function merkeID(name, id)
-    if type(id) == "number" and (not spellIDs[name] or id > spellIDs[name]) then
-        spellIDs[name] = id
-    end
-end
-
--- Ruft merke(name) fuer jeden Eintrag im Zauberbuch auf.
-function Api.ScanSpellbook(merke)
-    wipe(spellIDs)
-
-    if hatBuch() then
-        local b = bank()
-        for i = 1, (C_SpellBook.GetNumSpellBookSkillLines() or 0) do
-            local linie = C_SpellBook.GetSpellBookSkillLineInfo(i)
-            if linie and linie.itemIndexOffset and linie.numSpellBookItems then
-                for j = linie.itemIndexOffset + 1,
-                        linie.itemIndexOffset + linie.numSpellBookItems do
-                    local name = C_SpellBook.GetSpellBookItemName(j, b)
-                    if name then
-                        merke(name)
-                        -- Zauber-ID gleich mitnehmen, wenn verfuegbar.
-                        if type(C_SpellBook.GetSpellBookItemInfo) == "function" then
-                            local info = C_SpellBook.GetSpellBookItemInfo(j, b)
-                            if info then merkeID(name, info.spellID) end
-                        end
-                    end
-                end
-            end
-        end
-        return
-    end
-
-    if type(GetNumSpellTabs) ~= "function" then return end
-    local BUCH = BOOKTYPE_SPELL or "spell"
-    for tab = 1, (GetNumSpellTabs() or 0) do
-        local _, _, offset, numSpells = GetSpellTabInfo(tab)
-        if offset and numSpells then
-            for i = offset + 1, offset + numSpells do
-                local name = GetSpellBookItemName(i, BUCH)
-                if name then
-                    merke(name)
-                    if type(GetSpellBookItemInfo) == "function" then
-                        merkeID(name, select(2, GetSpellBookItemInfo(i, BUCH)))
-                    end
-                end
-            end
-        end
-    end
-end
-
--- Die neuen Funktionen bevorzugt mit der ID ansprechen.
-local function kennung(spell)
-    return spellIDs[spell] or spell
-end
-
--- Anzahl der Reagenzien fuer den hoechsten gelernten Rang; nil ohne Reagenz.
-function Api.ReagentCount(spell, reagent)
-    if not reagent then return nil end
-    local item = reagent[spellIDs[spell]] or reagent.default
-    local f = (C_Item and C_Item.GetItemCount) or GetItemCount
+local function call(f, ...)
     if type(f) ~= "function" then return nil end
-    local ok, n = pcall(f, item)
-    return ok and n or 0
+    local ok, a, b = pcall(f, ...)
+    if ok then return a, b end
+end
+
+function Api.Known(id)
+    local book = C_SpellBook
+    local f = (book and book.IsSpellKnown) or IsPlayerSpell or IsSpellKnown
+    return Plain(call(f, id)) == true
+end
+
+function Api.Name(id)
+    local name = Plain(call(C_Spell and C_Spell.GetSpellName, id))
+    if not name then name = Plain(call(GetSpellInfo, id)) end
+    if type(name) == "string" and name ~= "" then return name end
+end
+
+-- Hoechster gelernter Rang der ersten Form, von der einer gelernt ist
+-- (Ice Armor vor Frost Armor), oder nil.
+function Api.HighestKnown(forms)
+    for _, ids in ipairs(forms) do
+        for i = #ids, 1, -1 do
+            if Api.Known(ids[i]) then return ids[i] end
+        end
+    end
+end
+
+-- Anzahl der Reagenzien fuer diesen Rang; nil ohne Reagenz.
+function Api.ReagentCount(id, reagent)
+    if not reagent then return nil end
+    local item = reagent[id] or reagent.default
+    local n = call((C_Item and C_Item.GetItemCount) or GetItemCount, item)
+    return Plain(n) or 0
 end
 
 -- Zeigt die Abklingzeit des Zaubers (meist die globale) im Cooldown-Rahmen.
 -- Forever gibt Start und Dauer als Secret; nur das Duration-Objekt darf an den
 -- Rahmen, rechnen darf das Addon damit nicht.
-function Api.ShowCooldown(cd, spell)
+function Api.ShowCooldown(cd, id)
     if C_Spell and type(C_Spell.GetSpellCooldownDuration) == "function"
        and cd.SetCooldownFromDurationObject then
-        local dur = C_Spell.GetSpellCooldownDuration(kennung(spell))
+        local dur = C_Spell.GetSpellCooldownDuration(id)
         if dur then cd:SetCooldownFromDurationObject(dur) else cd:Clear() end
         return
     end
     if type(GetSpellCooldown) == "function" then
-        local start, duration = GetSpellCooldown(spell)
+        local start, duration = GetSpellCooldown(id)
         if issecretvalue and (issecretvalue(start) or issecretvalue(duration)) then
             cd:Clear()      -- rechnen verboten, ein Duration-Objekt gibt es hier nicht
         elseif start and duration and duration > 0 then cd:SetCooldown(start, duration) else cd:Clear() end
     end
 end
 
-function Api.Texture(spell)
-    if C_Spell and type(C_Spell.GetSpellTexture) == "function" then
-        return C_Spell.GetSpellTexture(kennung(spell))
-    end
-    if type(GetSpellTexture) == "function" then return GetSpellTexture(spell) end
-end
-
--- Einheitlich: usable, noMana.
-function Api.IsUsable(spell)
-    if C_Spell and type(C_Spell.IsSpellUsable) == "function" then
-        return C_Spell.IsSpellUsable(kennung(spell))
-    end
-    if type(IsUsableSpell) == "function" then return IsUsableSpell(spell) end
-    return true, false
-end
-
-ns.Api = Api      -- fuer die Tests
-
-local function RefreshKnownSpells()
-    wipe(knownSpells)
-    -- Die Zwischenschicht kennt beide Fassungen und meldet sich still ab,
-    -- wenn es gar kein lesbares Zauberbuch gibt.
-    if not Api.SpellbookAvailable() then return end
-    Api.ScanSpellbook(function(name) knownSpells[name] = true end)
-end
-
--- Forever liefert manche Werte als "Secret": schon ein Vergleich wirft.
--- Was geheim ist, gilt hier als castbar; der Client lehnt notfalls selbst ab.
-local function Plain(v)
-    if issecretvalue and issecretvalue(v) then return nil end
-    return v
+function Api.Texture(id)
+    return call(C_Spell and C_Spell.GetSpellTexture, id) or call(GetSpellTexture, id)
 end
 
 -- Castbar oder nicht haengt nicht an der Abklingzeit: Forever gibt sie als
--- Secret zurueck, und ein Vergleich warf im Spiel. Angezeigt wird sie trotzdem
--- (Api.ShowCooldown).
-local function Castable(spell)
-    local usable, noMana = Api.IsUsable(spell)
+-- Secret zurueck, und ein Vergleich warf im Spiel. Was geheim ist, gilt als
+-- castbar; der Client lehnt notfalls selbst ab.
+function Api.Castable(id)
+    local usable, noMana
+    if C_Spell and type(C_Spell.IsSpellUsable) == "function" then
+        usable, noMana = call(C_Spell.IsSpellUsable, id)
+    else
+        usable, noMana = call(IsUsableSpell, id)
+    end
     usable, noMana = Plain(usable), Plain(noMana)
     if usable == nil then return true end
     return (usable and not noMana) and true or false
 end
 
--- Der erste gelernte Zauber eines Eintrags (Ice Armor vor Frost Armor).
-local function FirstKnown(spells)
-    for _, spell in ipairs(spells) do
-        if knownSpells[spell] then return spell end
+ns.Api = Api
+
+-- Der Name, unter dem ein Eintrag in Optionen und Rad steht: der des
+-- hoechsten gelernten Rangs, sonst der des ersten, den der Client kennt.
+function ns.EntryName(forms)
+    local id = Api.HighestKnown(forms)
+    if id then return Api.Name(id) end
+    for _, ids in ipairs(forms) do
+        for _, i in ipairs(ids) do
+            local name = Api.Name(i)
+            if name then return name end
+        end
     end
 end
 
 local function BuildVisible()
     wipe(visible)
     for _, e in ipairs(ns.Entries()) do
-        local spell = FirstKnown(e.spells)
-        if spell then
+        local id = Api.HighestKnown(e.forms)
+        local name = id and Api.Name(id)
+        if name then
             visible[#visible + 1] = {
                 key     = e.key,
                 ring    = e.ring,
                 angle   = e.angle,
-                spell   = spell,
-                label   = spell,
-                texture = Api.Texture(spell),
-                showCooldown = function(cd) Api.ShowCooldown(cd, spell) end,
-                count   = Api.ReagentCount(spell, e.reagent),
-                usable  = Castable(spell),
+                id      = id,
+                spell   = name,     -- "/cast <Name>" castet den hoechsten Rang
+                label   = name,
+                texture = Api.Texture(id),
+                showCooldown = function(cd) Api.ShowCooldown(cd, id) end,
+                count   = Api.ReagentCount(id, e.reagent),
+                usable  = Api.Castable(id),
             }
         end
     end
@@ -302,7 +229,6 @@ end
 -- Oeffnen und schliessen
 -- --------------------------------------------------------------------------
 local function OpenWheel()
-    RefreshKnownSpells()
     BuildVisible()
 
     local scale = UIParent:GetEffectiveScale()
@@ -464,7 +390,7 @@ end
 local events = CreateFrame("Frame")
 -- SPELLS_CHANGED deckt auch das Erlernen neuer Zauber ab; ein zusaetzliches
 -- LEARNED_SPELL_IN_TAB braucht es dafuer nicht.
-SafeRegister(events, "PLAYER_LOGIN", "PLAYER_REGEN_ENABLED", "SPELLS_CHANGED", "SPELL_UPDATE_COOLDOWN")
+SafeRegister(events, "PLAYER_LOGIN", "PLAYER_REGEN_ENABLED", "SPELL_UPDATE_COOLDOWN")
 events:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_LOGIN" then
         ForeverBuffWheelDB = ForeverBuffWheelDB or {}
@@ -480,7 +406,6 @@ events:SetScript("OnEvent", function(_, event)
             ns.ui.backdropStyle = ForeverBuffWheelDB.backdropStyle
         end
 
-        RefreshKnownSpells()
         RestoreFallbackAttribute()
         local bound = ApplyBinding()
 
@@ -500,9 +425,6 @@ events:SetScript("OnEvent", function(_, event)
 
     elseif event == "SPELL_UPDATE_COOLDOWN" then
         if open then ns.Wheel:RefreshCooldowns() end
-
-    else -- SPELLS_CHANGED
-        if active then RefreshKnownSpells() end
     end
 end)
 
@@ -538,10 +460,10 @@ SlashCmdList["FOREVERBUFFWHEEL"] = function(msg)
     if msg == "clicktest" then
         testMode = not testMode
         if testMode then
-            RefreshKnownSpells()
             local spell
             for _, e in ipairs(ns.defaults) do
-                spell = FirstKnown(ns.SpellsOf(e))
+                local id = Api.HighestKnown(ns.FormsOf(e))
+                spell = id and Api.Name(id)
                 if spell then break end
             end
             SetCastSpell(castButton, spell)
@@ -579,7 +501,6 @@ SlashCmdList["FOREVERBUFFWHEEL"] = function(msg)
     end
 
     if msg == "status" then
-        RefreshKnownSpells()
         BuildVisible()
         -- Entscheidet, ob Secure-Aktionen beim Druecken oder beim Loslassen
         -- ausgefuehrt werden. Bartender4 bietet dieselbe Einstellung an.
@@ -604,9 +525,8 @@ end
 -- Welche Spiel-APIs braucht das Rad, und gibt es sie in der laufenden Fassung?
 -- Fuer den ersten Start auf einer fremden Fassung (WoW Forever, 1.60.x).
 --
--- Fuer das Rad selbst ist wenig zu befuerchten: Die Eintraege werden ueber den
--- ZAUBERNAMEN im Zauberbuch gesucht, nicht ueber Zauber-IDs. Was nicht gelernt
--- ist, erscheint nicht.
+-- Die Eintraege werden ueber Zauber-IDs gefunden; was der Client nicht kennt
+-- oder was nicht gelernt ist, erscheint nicht.
 function ns.Fassung()
     local zeilen = {}
     local iface = select(4, GetBuildInfo())
@@ -616,8 +536,8 @@ function ns.Fassung()
     -- Zauberbuch und Zauber gibt es je nach Fassung global oder in
     -- Namensraeumen -- beides gilt als vorhanden.
     local paare = {
-        { "Zauberbuch",  "C_SpellBook.GetNumSpellBookSkillLines", "GetNumSpellTabs" },
-        { "Zaubername",  "C_SpellBook.GetSpellBookItemName",      "GetSpellBookItemName" },
+        { "Gelernt",     "C_SpellBook.IsSpellKnown",              "IsPlayerSpell" },
+        { "Zaubername",  "C_Spell.GetSpellName",                  "GetSpellInfo" },
         { "Symbol",      "C_Spell.GetSpellTexture",               "GetSpellTexture" },
         { "Abklingzeit", "C_Spell.GetSpellCooldownDuration",      "GetSpellCooldown" },
         { "Reagenzien",  "C_Item.GetItemCount",                   "GetItemCount" },
@@ -633,7 +553,7 @@ function ns.Fassung()
     end
     local noetig = {
         "UnitClass",
-        "GetCursorPosition", "IsMouseButtonDown", "GetTime",
+        "GetCursorPosition", "GetTime",
     }
     local fehlt = 0
     for _, e in ipairs(paare) do
@@ -649,26 +569,20 @@ function ns.Fassung()
         zeilen[#zeilen + 1] = ("  %-22s %s"):format(name, da and "da" or "|cffff5555FEHLT|r")
     end
 
-    zeilen[#zeilen + 1] = ("  %-22s %s"):format("BOOKTYPE_SPELL",
-        BOOKTYPE_SPELL and tostring(BOOKTYPE_SPELL) or 'fehlt -- Rueckfall "spell"')
-
-    -- Welche Eintraege das Rad in dieser Fassung anbieten kann.
-    --
-    -- Abgesichert: RefreshKnownSpells liest das Zauberbuch, und genau die dafuer
-    -- noetigen Funktionen koennen ja fehlen -- dann wuerde ausgerechnet die
-    -- Diagnose abstuerzen, die den Ausfall melden soll. Der Gesamtlauf hat
-    -- diesen Fall gefunden, weil der Test eine Funktion entfernt hat.
-    if fehlt == 0 and pcall(RefreshKnownSpells) then
-        local da, weg = {}, {}
+    -- Welche Eintraege das Rad in dieser Fassung anbieten kann; abgesichert,
+    -- damit die Diagnose nicht an der fehlenden Funktion stirbt, die sie melden soll.
+    local ok = fehlt == 0 and pcall(function()
+        local da, weg, fremd = {}, {}, {}
         for _, e in ipairs(ns.defaults) do
-            local ziel = FirstKnown(ns.SpellsOf(e)) and da or weg
+            local forms = ns.FormsOf(e)
+            local ziel = Api.HighestKnown(forms) and da or (ns.EntryName(forms) and weg or fremd)
             ziel[#ziel + 1] = e.key
         end
         zeilen[#zeilen + 1] = "gelernt:       " .. (#da > 0 and table.concat(da, ", ") or "(keiner)")
         zeilen[#zeilen + 1] = "nicht gelernt: " .. (#weg > 0 and table.concat(weg, ", ") or "(keiner)")
-    else
-        zeilen[#zeilen + 1] = "Zauberbuch nicht lesbar -- Liste der Buffs entfaellt."
-    end
+        zeilen[#zeilen + 1] = "Client kennt nicht: " .. (#fremd > 0 and table.concat(fremd, ", ") or "(keiner)")
+    end)
+    if not ok then zeilen[#zeilen + 1] = "Zauber nicht lesbar -- Liste der Buffs entfaellt." end
 
     zeilen[#zeilen + 1] = (fehlt == 0)
         and "Alles Noetige vorhanden."
@@ -689,5 +603,4 @@ end
 _G.FassungRegistry = _G.FassungRegistry or {}
 _G.FassungRegistry["ForeverBuffWheel"] = function() return ns.Fassung() end
 
-ns.api = { RefreshKnownSpells = function() return RefreshKnownSpells() end }
 ns.ApplyBinding = ApplyBinding

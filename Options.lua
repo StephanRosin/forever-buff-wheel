@@ -41,7 +41,7 @@ local function slotChoices()
 end
 
 local function buffRows(page, d)
-    page[#page + 1] = { type = "header", label = function() return table.concat(ns.SpellsOf(d), " / ") end }
+    page[#page + 1] = { type = "header", label = function() return ns.EntryName(ns.FormsOf(d)) or d.key end }
     page[#page + 1] = { type = "check", label = "OPT_SHOW",
         get = function() return ns.BuffEnabled(d.key) end,
         set = function(v) ns.SetBuffEnabled(d.key, v) end }
@@ -95,10 +95,29 @@ ns.On("PLAYER_LOGIN", function()
         } },
         { type = "tab", label = "TAB_BUFFS" },
     }
-    -- Die Klasse steht erst beim Login sicher fest (Input.lua setzt sie).
-    ns.SetClass(select(2, UnitClass("player")))
-    for _, d in ipairs(ns.defaults) do
-        if ns.ForMyFaction(d) then buffRows(spec, d) end
+    local fixed = #spec
+
+    -- Die Buff-Seite: nur die eigene Fraktion und nur, was der Client kennt.
+    -- Direkt nach dem Login liefert C_Spell.GetSpellName noch nicht alle Namen
+    -- (Befund aus Forever Consumables), deshalb wird sie beim ersten Oeffnen des
+    -- Fensters neu gebaut; bis dahin gilt die Fassung vom Login.
+    local function buildBuffPage()
+        for i = #spec, fixed + 1, -1 do spec[i] = nil end
+        for _, d in ipairs(ns.defaults) do
+            if ns.ForMyFaction(d) and ns.EntryName(ns.FormsOf(d)) then buffRows(spec, d) end
+        end
+        ns.BuildOptions(spec)
     end
-    ns.BuildOptions(spec)
+    -- Die Klasse steht erst beim Login sicher fest.
+    ns.SetClass(select(2, UnitClass("player")))
+    buildBuffPage()
+
+    local open, built = ns.Window.Open, false
+    ns.Window.Open = function(...)
+        if not built and not ns.Window.IsShown() then
+            built = true
+            buildBuffPage()
+        end
+        return open(...)
+    end
 end)

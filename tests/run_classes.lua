@@ -12,7 +12,7 @@ local function load(class, setup)
     ForeverBuffWheelDB = nil
     local events, driver
     for _, f in ipairs(M.frames) do
-        if f._events and f._events["SPELLS_CHANGED"] then events = f end
+        if f._events and f._events["SPELL_UPDATE_COOLDOWN"] then events = f end
         if f:GetScript("OnUpdate") then driver = f end
     end
     events:GetScript("OnEvent")(events, "PLAYER_LOGIN")
@@ -59,7 +59,7 @@ check("innen trotz Richtung Portal", flick(-60, 60), "Ice Armor")
 check("zu weit draussen: nichts", flick(0, 400), nil)
 check("Fallback je Klasse", ns.Fallback(), "Ice Armor")
 check("Fallback-Speicher", ForeverBuffWheelDB.fallbacks.MAGE, "Ice Armor")
-check("Runen: Teleport", ns.Api.ReagentCount("Teleport: Stormwind", { default = 17031 }), 3)
+check("Runen: Teleport", ns.Api.ReagentCount(3561, { default = 17031 }), 3)
 -- Horde-Portal teilt den Platz und zieht beim Verschieben mit
 ns.SetBuffSlot("portalStormwind", "o180")
 check("Horde-Partner zieht mit", ns.BuffSlot("portalOrgrimmar"), "o180")

@@ -99,9 +99,6 @@ function UnitFactionGroup() return M.state.faction or "Alliance" end
 C_AddOns = { IsAddOnLoaded = function(name) return M.state.loaded and M.state.loaded[name] or false end }
 M.state.ids, M.state.items = {}, {}
 function GetItemCount(id) return M.state.items[id] or 0 end
-function GetSpellBookItemInfo(i)
-    return "SPELL", M.state.ids[GetSpellBookItemName(i)]
-end
 -- Vier Rueckgaben wie im Spiel; die vierte ist die Interface-Nummer.
 M.build = { "2.5.6", "69110", "Aug 12 2026", 20506 }
 function GetBuildInfo() return M.build[1], M.build[2], M.build[3], M.build[4] end
@@ -112,22 +109,41 @@ function GetCursorPosition() return M.state.cursor[1], M.state.cursor[2] end
 function InCombatLockdown() return M.state.inCombat end
 function ClearOverrideBindings() M.bindings = {} end
 function SetOverrideBindingClick(_, _, key, btn) M.bindings[key] = btn end
-function GetSpellTexture(s) return "TEX:" .. s end
-function GetSpellCooldown() return 0, 0 end
-function IsUsableSpell(s) if M.state.unusable[s] then return false, false end return true, false end
-
--- Zauberbuch: ein Tab, alle bekannten Zauber
-function GetNumSpellTabs() return 1 end
-function GetSpellTabInfo() 
-    local n = 0
-    for _ in pairs(M.state.known) do n = n + 1 end
-    return "Priester", "", 0, n
+-- Zauber nur ueber IDs, wie im Client. M.spells: ID -> englischer Name (nur
+-- was die Tests brauchen). Gelernt ist ein Rang, wenn sein Name in
+-- M.state.known steht und er nicht ueber M.state.ids[Name] (hoechster Rang) liegt.
+M.spells = {}
+local function ranks(name, ...)
+    for _, id in ipairs({ ... }) do M.spells[id] = name end
 end
-function GetSpellBookItemName(i)
-    local list = {}
-    for name in pairs(M.state.known) do list[#list+1] = name end
-    table.sort(list)
-    return list[i]
+ranks("Prayer of Fortitude", 21562, 21564)
+ranks("Prayer of Spirit", 27681)
+ranks("Prayer of Shadow Protection", 27683)
+ranks("Power Word: Fortitude", 1243, 1244, 1245, 2791, 10937, 10938)
+ranks("Divine Spirit", 14752, 14818, 14819, 27841)
+ranks("Shadow Protection", 976, 10957, 10958)
+ranks("Inner Fire", 588, 7128, 602, 1006, 10951, 10952)
+ranks("Fear Ward", 6346)
+ranks("Arcane Intellect", 1459, 1460, 1461, 10156, 10157)
+ranks("Arcane Brilliance", 23028)
+ranks("Ice Armor", 7302, 7320, 10219, 10220)
+ranks("Frost Armor", 168, 7300, 7301)
+ranks("Portal: Stormwind", 10059)
+ranks("Teleport: Stormwind", 3561)
+ranks("Teleport: Ironforge", 3562)
+
+function IsPlayerSpell(id)
+    local name = M.spells[id]
+    if not (name and M.state.known[name]) then return false end
+    local cap = M.state.ids and M.state.ids[name]
+    return cap == nil or id <= cap
+end
+function GetSpellInfo(id) return M.spells[id] end
+function GetSpellTexture(id) return "TEX:" .. tostring(id) end
+function GetSpellCooldown() return 0, 0 end
+function IsUsableSpell(id)
+    if M.state.unusable[M.spells[id] or id] then return false, false end
+    return true, false
 end
 
 return M

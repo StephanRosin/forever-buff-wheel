@@ -8,18 +8,21 @@ local ADDON, ns = ...
 45 Grad) oder "o<Grad>" (aeusserer Ring, 16 Plaetze im Abstand von 22,5 Grad).
 Grad mathematisch: 0 = rechts, 90 = oben, 180 = links, 270 = unten.
 
-Ein Eintrag nennt einen Zauber (spell) oder mehrere (spells): dann gilt der
-erste gelernte, z. B. Ice Armor vor Frost Armor. Nicht gelernte Eintraege
-bleiben unsichtbar; die Auswahl nimmt den winkelmaessig naechsten sichtbaren
-Eintrag desselben Rings. Darum duerfen sich Horde- und Allianz-Zauber einen
-Platz teilen. Gecastet wird per "/cast <Name>": hoechster gelernter Rang, auf
-das freundliche Ziel oder sonst auf einen selbst.
+Zauber stehen hier nur als IDs, je Eintrag alle Raenge vom niedrigsten zum
+hoechsten (ids), oder mehrere Formen (forms), von denen die erste mit einem
+gelernten Rang gilt: Ice Armor vor Frost Armor. Name, Symbol und ob ein Rang
+gelernt ist, liest Input.lua zur Laufzeit aus dem Client; eine ID, die der
+Client nicht kennt, faellt still weg. Darum stehen hier auch die TBC-IDs
+(Anniversary) und die neuen IDs, die der WoW-Forever-Client unter demselben
+Namen fuehrt (tools/check-ids gleicht alles mit den Zauberdaten des Clients ab).
+Die Classic-IDs sind dieselben wie in Forever Unit Frames (Raid/BuffData.lua).
 
-reagent: Gegenstand, dessen Anzahl auf dem Symbol steht; je Rang (Zauber-ID
-des hoechsten gelernten Rangs) oder "default".
+Nicht gelernte Eintraege bleiben unsichtbar; die Auswahl nimmt den
+winkelmaessig naechsten sichtbaren Eintrag desselben Rings. Darum duerfen sich
+Horde- und Allianz-Zauber einen Platz teilen.
 
-shortcut: Zaubernamen sind englisch; ein anders lokalisierter Client findet
-nichts. Umstellen auf Zauber-IDs, falls Nicht-Englisch-Spieler es brauchen. ]]
+reagent: Gegenstand, dessen Anzahl auf dem Symbol steht, je Rang-ID oder
+"default". Eine Client-API fuer Reagenzien gibt es nicht. ]]
 
 local function I(angle) return "i" .. angle end
 local function O(angle) return "o" .. angle end
@@ -30,102 +33,102 @@ local RUNE_TELEPORT, RUNE_PORTAL = 17031, 17032
 local SYMBOL_OF_KINGS = 21177
 local WILD_BERRIES, WILD_THORNROOT, WILD_QUILLVINE = 17021, 17026, 22148
 
--- Magier-Staedte: Allianz und Horde teilen sich die Plaetze.
-local function cityPair(list, a, h, angle)
-    list[#list + 1] = { key = "portal" .. a, slot = O(angle), spell = "Portal: " .. a,
-                        reagent = { default = RUNE_PORTAL }, faction = "Alliance" }
-    list[#list + 1] = { key = "portal" .. h, slot = O(angle), spell = "Portal: " .. h,
-                        reagent = { default = RUNE_PORTAL }, faction = "Horde" }
-    list[#list + 1] = { key = "teleport" .. a, slot = O(360 - angle), spell = "Teleport: " .. a,
-                        reagent = { default = RUNE_TELEPORT }, faction = "Alliance" }
-    list[#list + 1] = { key = "teleport" .. h, slot = O(360 - angle), spell = "Teleport: " .. h,
-                        reagent = { default = RUNE_TELEPORT }, faction = "Horde" }
-end
-
+-- Magier-Staedte: Allianz und Horde teilen sich die Plaetze; oben das Portal,
+-- gespiegelt darunter der Teleport.
 local mage = {
-    { key = "arcaneBrilliance", slot = I(90),  spell = "Arcane Brilliance", reagent = { default = ARCANE_POWDER } },
-    { key = "arcaneIntellect",  slot = I(270), spell = "Arcane Intellect" },
-    { key = "iceArmor",         slot = I(45),  spells = { "Ice Armor", "Frost Armor" } },
-    { key = "mageArmor",        slot = I(135), spell = "Mage Armor" },
-    { key = "moltenArmor",      slot = I(0),   spell = "Molten Armor" },
-    { key = "slowFall",         slot = I(180), spell = "Slow Fall" },
-    { key = "dampenMagic",      slot = I(225), spell = "Dampen Magic" },
-    { key = "amplifyMagic",     slot = I(315), spell = "Amplify Magic" },
+    { key = "arcaneBrilliance", slot = I(90),  ids = { 23028, 27127 }, reagent = { default = ARCANE_POWDER } },
+    { key = "arcaneIntellect",  slot = I(270), ids = { 1459, 1460, 1461, 10156, 10157, 27126 } },
+    { key = "iceArmor",         slot = I(45),  forms = { { 7302, 7320, 10219, 10220, 27124 },     -- Ice Armor
+                                                         { 168, 7300, 7301 } } },                  -- Frost Armor
+    { key = "mageArmor",        slot = I(135), ids = { 6117, 22782, 22783, 27125 } },
+    { key = "moltenArmor",      slot = I(0),   ids = { 30482, 428741 } },
+    { key = "slowFall",         slot = I(180), ids = { 130 } },
+    { key = "dampenMagic",      slot = I(225), ids = { 604, 8450, 8451, 10173, 10174, 33944 } },
+    { key = "amplifyMagic",     slot = I(315), ids = { 1008, 8455, 10169, 10170, 27130, 33946 } },
 }
--- Oben die Portale, unten gespiegelt die Teleports derselben Stadt.
-cityPair(mage, "Stormwind", "Orgrimmar",     135)
-cityPair(mage, "Ironforge", "Undercity",     112.5)
-cityPair(mage, "Darnassus", "Thunder Bluff", 90)
-cityPair(mage, "Exodar",    "Silvermoon",    67.5)
-mage[#mage + 1] = { key = "portalShattrath",   slot = O(45),  spell = "Portal: Shattrath",
-                    reagent = { default = RUNE_PORTAL } }
-mage[#mage + 1] = { key = "teleportShattrath", slot = O(315), spell = "Teleport: Shattrath",
-                    reagent = { default = RUNE_TELEPORT } }
+local function city(key, angle, portal, teleport, faction)
+    mage[#mage + 1] = { key = "portal" .. key, slot = O(angle), ids = portal,
+                        reagent = { default = RUNE_PORTAL }, faction = faction }
+    mage[#mage + 1] = { key = "teleport" .. key, slot = O(360 - angle), ids = teleport,
+                        reagent = { default = RUNE_TELEPORT }, faction = faction }
+end
+city("Stormwind",    135,   { 10059 }, { 3561 },  "Alliance")
+city("Orgrimmar",    135,   { 11417 }, { 3567 },  "Horde")
+city("Ironforge",    112.5, { 11416 }, { 3562 },  "Alliance")
+city("Undercity",    112.5, { 11418 }, { 3563 },  "Horde")
+city("Darnassus",    90,    { 11419 }, { 3565 },  "Alliance")
+city("ThunderBluff", 90,    { 11420 }, { 3566 },  "Horde")
+city("Exodar",       67.5,  { 32266 }, { 32271 }, "Alliance")       -- TBC
+city("Silvermoon",   67.5,  { 32267 }, { 32272 }, "Horde")          -- TBC
+city("Shattrath",    45,    { 33691, 35717 }, { 33690, 35715 })     -- TBC, je Fraktion eine ID
 
 -- Paladin: innen der Segen fuer ein Ziel, aussen darueber die Greater-Fassung.
-local paladin = { { key = "righteousFury", slot = I(180), spell = "Righteous Fury" } }
-for _, b in ipairs({ { "Might", 90 }, { "Wisdom", 45 }, { "Kings", 0 }, { "Salvation", 315 },
-                     { "Light", 270 }, { "Sanctuary", 225 } }) do
-    paladin[#paladin + 1] = { key = "blessing" .. b[1], slot = I(b[2]), spell = "Blessing of " .. b[1] }
-    paladin[#paladin + 1] = { key = "greater" .. b[1], slot = O(b[2]), spell = "Greater Blessing of " .. b[1],
+local paladin = { { key = "righteousFury", slot = I(180), ids = { 25780 } } }
+local function blessing(key, angle, single, greater)
+    paladin[#paladin + 1] = { key = "blessing" .. key, slot = I(angle), ids = single }
+    paladin[#paladin + 1] = { key = "greater" .. key, slot = O(angle), ids = greater,
                               reagent = { default = SYMBOL_OF_KINGS } }
 end
+blessing("Might",     90,  { 19740, 19834, 19835, 19836, 19837, 19838, 25291, 27140 }, { 25782, 25916, 27141 })
+blessing("Wisdom",    45,  { 19742, 19850, 19852, 19853, 19854, 25290, 27142 },        { 25894, 25918, 27143 })
+blessing("Kings",     0,   { 20217 },                                                   { 25898 })
+blessing("Salvation", 315, { 1038 },                                                    { 25895 })
+blessing("Light",     270, { 19977, 19978, 19979, 27144 },                              { 25890, 27145 })
+blessing("Sanctuary", 225, { 20911, 20912, 20913, 20914, 27168 },                       { 25899, 27169 })
 
 ns.classBuffs = {
     -- Oben die Gruppenbuffs, darunter derselbe Buff fuer ein Ziel.
     PRIEST = {
-        { key = "prayerFort",   slot = I(135), spell = "Prayer of Fortitude",
+        { key = "prayerFort",   slot = I(135), ids = { 21562, 21564, 25392, 450086 },
           reagent = { [21562] = HOLY_CANDLE, default = SACRED_CANDLE } },   -- nur Rang 1: Holy Candle
-        { key = "prayerSpirit", slot = I(90),  spell = "Prayer of Spirit",
-          reagent = { default = SACRED_CANDLE } },
-        { key = "prayerShadow", slot = I(45),  spell = "Prayer of Shadow Protection",
-          reagent = { default = SACRED_CANDLE } },
-        { key = "fort",         slot = I(225), spell = "Power Word: Fortitude" },
-        { key = "spirit",       slot = I(270), spell = "Divine Spirit" },
-        { key = "shadow",       slot = I(315), spell = "Shadow Protection" },
-        { key = "innerFire",    slot = I(0),   spell = "Inner Fire" },
-        { key = "fearWard",     slot = I(180), spell = "Fear Ward" },
+        { key = "prayerSpirit", slot = I(90),  ids = { 27681, 32999 }, reagent = { default = SACRED_CANDLE } },
+        { key = "prayerShadow", slot = I(45),  ids = { 27683, 39374 }, reagent = { default = SACRED_CANDLE } },
+        { key = "fort",         slot = I(225), ids = { 1243, 1244, 1245, 2791, 10937, 10938, 25389 } },
+        { key = "spirit",       slot = I(270), ids = { 14752, 14818, 14819, 27841, 25312 } },
+        { key = "shadow",       slot = I(315), ids = { 976, 10957, 10958, 25433 } },
+        { key = "innerFire",    slot = I(0),   ids = { 588, 7128, 602, 1006, 10951, 10952, 25431 } },
+        { key = "fearWard",     slot = I(180), ids = { 6346, 459699 } },
     },
     MAGE = mage,
     DRUID = {
-        { key = "giftOfTheWild", slot = I(90),  spell = "Gift of the Wild",
-          reagent = { [21849] = WILD_BERRIES, [21850] = WILD_THORNROOT, default = WILD_QUILLVINE } },
-        { key = "markOfTheWild", slot = I(270), spell = "Mark of the Wild" },
-        { key = "thorns",        slot = I(315), spell = "Thorns" },
-        { key = "omen",          slot = I(0),   spell = "Omen of Clarity" },
+        { key = "giftOfTheWild", slot = I(90),  ids = { 21849, 21850, 26991 },
+          reagent = { [21849] = WILD_BERRIES, [21850] = WILD_THORNROOT, [26991] = WILD_QUILLVINE } },
+        { key = "markOfTheWild", slot = I(270), ids = { 1126, 5232, 6756, 5234, 8907, 9884, 9885, 26990 } },
+        { key = "thorns",        slot = I(315), ids = { 467, 782, 1075, 8914, 9756, 9910, 26992 } },
+        { key = "omen",          slot = I(0),   ids = { 16864 } },
     },
     PALADIN = paladin,
     HUNTER = {
-        { key = "aspectHawk",    slot = I(90),  spell = "Aspect of the Hawk" },
-        { key = "aspectMonkey",  slot = I(45),  spell = "Aspect of the Monkey" },
-        { key = "aspectCheetah", slot = I(0),   spell = "Aspect of the Cheetah" },
-        { key = "aspectPack",    slot = I(315), spell = "Aspect of the Pack" },
-        { key = "aspectWild",    slot = I(270), spell = "Aspect of the Wild" },
-        { key = "aspectBeast",   slot = I(225), spell = "Aspect of the Beast" },
-        { key = "aspectViper",   slot = I(180), spell = "Aspect of the Viper" },
-        { key = "trueshot",      slot = I(135), spell = "Trueshot Aura" },
+        { key = "aspectHawk",    slot = I(90),  ids = { 13165, 14318, 14319, 14320, 14321, 14322, 25296, 27044 } },
+        { key = "aspectMonkey",  slot = I(45),  ids = { 13163 } },
+        { key = "aspectCheetah", slot = I(0),   ids = { 5118 } },
+        { key = "aspectPack",    slot = I(315), ids = { 13159 } },
+        { key = "aspectWild",    slot = I(270), ids = { 20043, 20190, 27045 } },
+        { key = "aspectBeast",   slot = I(225), ids = { 13161 } },
+        { key = "aspectViper",   slot = I(180), ids = { 34074, 415423 } },
+        { key = "trueshot",      slot = I(135), ids = { 19506, 20905, 20906, 27066 } },
     },
     SHAMAN = {
-        { key = "lightningShield", slot = I(90),  spell = "Lightning Shield" },
-        { key = "waterShield",     slot = I(45),  spell = "Water Shield" },
-        { key = "flametongue",     slot = I(135), spell = "Flametongue Weapon" },
-        { key = "rockbiter",       slot = I(180), spell = "Rockbiter Weapon" },
-        { key = "frostbrand",      slot = I(225), spell = "Frostbrand Weapon" },
-        { key = "windfury",        slot = I(270), spell = "Windfury Weapon" },
-        { key = "waterWalking",    slot = I(315), spell = "Water Walking" },
-        { key = "waterBreathing",  slot = I(0),   spell = "Water Breathing" },
+        { key = "lightningShield", slot = I(90),  ids = { 324, 325, 905, 945, 8134, 10431, 10432, 25469, 25472 } },
+        { key = "waterShield",     slot = I(45),  ids = { 24398, 33736, 408510 } },
+        { key = "flametongue",     slot = I(135), ids = { 8024, 8027, 8030, 16339, 16341, 16342, 25489 } },
+        { key = "rockbiter",       slot = I(180), ids = { 8017, 8018, 8019, 10399, 16314, 16315, 16316, 25479, 25485 } },
+        { key = "frostbrand",      slot = I(225), ids = { 8033, 8038, 10456, 16355, 16356, 25500 } },
+        { key = "windfury",        slot = I(270), ids = { 8232, 8235, 10486, 16362, 25505 } },
+        { key = "waterWalking",    slot = I(315), ids = { 546 } },
+        { key = "waterBreathing",  slot = I(0),   ids = { 131 } },
     },
     WARLOCK = {
-        { key = "demonArmor",     slot = I(90),  spells = { "Demon Armor", "Demon Skin" } },
-        { key = "felArmor",       slot = I(45),  spell = "Fel Armor" },
-        { key = "unendingBreath", slot = I(270), spell = "Unending Breath" },
-        { key = "detectInvis",    slot = I(225), spells = { "Detect Invisibility",
-                                                            "Detect Greater Invisibility",
-                                                            "Detect Lesser Invisibility" } },
+        { key = "demonArmor",     slot = I(90),  forms = { { 706, 1086, 11733, 11734, 11735, 27260 },   -- Demon Armor
+                                                           { 687, 696 } } },                             -- Demon Skin
+        { key = "felArmor",       slot = I(45),  ids = { 28176, 28189, 403619 } },
+        { key = "unendingBreath", slot = I(270), ids = { 5697 } },
+        -- Lesser, normal, Greater; in Forever heissen alle drei "Detect Invisibility".
+        { key = "detectInvis",    slot = I(225), ids = { 132, 2970, 11743 } },
     },
     WARRIOR = {
-        { key = "battleShout",     slot = I(90),  spell = "Battle Shout" },
-        { key = "commandingShout", slot = I(270), spell = "Commanding Shout" },
+        { key = "battleShout",     slot = I(90),  ids = { 6673, 5242, 6192, 11549, 11550, 11551, 25289, 2048 } },
+        { key = "commandingShout", slot = I(270), ids = { 469, 403215 } },
     },
 }
 
@@ -141,9 +144,9 @@ function ns.ForMyFaction(d)
     return not d.faction or not UnitFactionGroup or UnitFactionGroup("player") == d.faction
 end
 
--- Die Zauber eines Eintrags in Reihenfolge.
-function ns.SpellsOf(d)
-    return d.spells or { d.spell }
+-- Die Formen eines Eintrags, jede eine Liste von Rang-IDs.
+function ns.FormsOf(d)
+    return d.forms or { d.ids }
 end
 
 ns.INNER_SLOTS, ns.OUTER_SLOTS = {}, {}
@@ -215,7 +218,7 @@ function ns.Entries()
     for _, d in ipairs(ns.defaults) do
         if ns.BuffEnabled(d.key) then
             local ring, angle = ns.ParseSlot(ns.BuffSlot(d.key))
-            list[#list + 1] = { key = d.key, spells = ns.SpellsOf(d), reagent = d.reagent,
+            list[#list + 1] = { key = d.key, forms = ns.FormsOf(d), reagent = d.reagent,
                                 ring = ring, angle = angle }
         end
     end

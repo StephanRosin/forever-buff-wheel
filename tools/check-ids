@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Gleicht jede Zauber-ID aus Config.lua mit den Zauberdaten des WoW-Forever-
+# Clients ab (spells.json aus forever-render/tools/extract-art, CASC/DB2):
+# je Eintrag die Namen, die der Client zu den IDs fuehrt, und welche IDs er
+# nicht kennt. Ein Eintrag ohne bekannte ID erscheint in Forever nicht.
+#   tools/check-ids [spells.json]   (Standard: neuester Build unter wow-ui-source/art)
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+SPELLS="${1:-$(ls -d "$HOME"/Dokumente/wow-ui-source/art/1.60.*/spells.json | sort -V | tail -1)}"
+lua5.1 -e "HERE=[[$HERE]]" -e '
+ns = {}
+UnitClass = function() return "x", "PRIEST" end
+assert(loadfile(HERE .. "/Config.lua"))("ForeverBuffWheel", ns)
+for class, list in pairs(ns.classBuffs) do
+    for _, e in ipairs(list) do
+        for f, ids in ipairs(ns.FormsOf(e)) do
+            for _, id in ipairs(ids) do print(class, e.key, f, id) end
+        end
+    end
+end' | python3 -c '
+import json, sys, collections
+spells = json.load(open(sys.argv[1]))
+print("Zauberdaten:", sys.argv[1])
+rows = collections.OrderedDict()
+for line in sys.stdin:
+    cls, key, form, sid = line.split()
+    rows.setdefault((cls, key), []).append((form, int(sid)))
+missing_entries = []
+for (cls, key), ids in sorted(rows.items()):
+    names, unknown = collections.OrderedDict(), []
+    for form, sid in ids:
+        s = spells.get(str(sid))
+        if s and s.get("name"): names.setdefault(s["name"], []).append(sid)
+        else: unknown.append(sid)
+    shown = "; ".join("%s %s" % (n, i) for n, i in names.items()) or "-- keine ID bekannt --"
+    print("%-8s %-18s %s" % (cls, key, shown) + (("   unbekannt: %s" % unknown) if unknown else ""))
+    if not names: missing_entries.append("%s/%s" % (cls, key))
+print()
+print("Eintraege ohne bekannte ID (erscheinen in Forever nicht):", ", ".join(missing_entries) or "keine")
+' "$SPELLS"

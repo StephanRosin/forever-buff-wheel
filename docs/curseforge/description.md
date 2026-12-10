@@ -11,6 +11,7 @@ Buffs, armors, aspects and portals tend to fill whole action bars that you only 
 ## How it works
 - **Hold, flick, release.** Let go in the middle to cancel.
 - Casts the **highest rank you know**, on your friendly target or on yourself if you have none.
+- **Works in every game language.** Spells are found by their spell IDs; names and icons come from your game client.
 - Spells you have not learned yet stay hidden. Their neighbours take over the empty space, so the others keep their direction.
 - **Two rings.** Classes with many spells get an outer ring. How far you move from the middle picks the ring, the direction picks the spell.
 - The **global cooldown** runs as a clock sweep over the icons.
@@ -19,9 +20,9 @@ Buffs, armors, aspects and portals tend to fill whole action bars that you only 
 
 ## What each class gets
 - **Priest:** Prayer of Fortitude, Prayer of Spirit and Prayer of Shadow Protection on top, the single-target versions right below them. Inner Fire and Fear Ward on the sides. Candle count on the prayers (Holy Candles for the first rank of Prayer of Fortitude, Sacred Candles above).
-- **Mage:** Arcane Brilliance (with Arcane Powder count) and Arcane Intellect, Ice Armor (or Frost Armor before you learn it), Mage Armor, Molten Armor, Slow Fall, Dampen and Amplify Magic. **Portals** on the upper half of the outer ring, **teleports** to the same cities right below, with your runes counted. Only your faction's cities show up.
+- **Mage:** Arcane Brilliance (with Arcane Powder count) and Arcane Intellect, Ice Armor (or Frost Armor before you learn it), Mage Armor, Molten Armor, Slow Fall, Dampen and Amplify Magic. **Portals** on the upper half of the outer ring, **teleports** to the same cities right below, with your runes counted. Only your faction's cities show up, and only the ones your game has.
 - **Druid:** Gift of the Wild (with the right reagent for your rank), Mark of the Wild, Thorns, Omen of Clarity.
-- **Paladin:** the six blessings on the inner ring, each Greater Blessing right above its blessing on the outer ring (with Symbol of Kings count). Righteous Fury.
+- **Paladin:** the blessings on the inner ring, each Greater Blessing right above its blessing on the outer ring (with Symbol of Kings count). Righteous Fury.
 - **Hunter:** all aspects and Trueshot Aura.
 - **Shaman:** Lightning Shield, Water Shield, the four weapon enchants, Water Walking, Water Breathing.
 - **Warlock:** Demon Armor (or Demon Skin), Fel Armor, Unending Breath, Detect Invisibility.
@@ -45,6 +46,5 @@ The game does not let addons change what a key casts during combat. Out of comba
 
 ## Notes
 - Made for WoW: Forever (Interface 16001).
-- Spells are found by their English names, so the wheel needs an English game client for now.
 - Using SummonWheel on a warlock as well? Both want the middle mouse button, so Forever Buff Wheel leaves it alone there until you pick a key.
 - `/buffwheel status` lists what the wheel sees, `/buffwheel fassung` checks which game functions are there.

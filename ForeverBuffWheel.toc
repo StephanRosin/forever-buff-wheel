@@ -2,7 +2,7 @@
 ## Title: Forever Buff Wheel
 ## Notes: Radial menu for your class buffs, aspects, armors and mage portals: hold the middle mouse button, flick toward a spell, let go.
 ## Notes-deDE: Radialmenü für die Buffs deiner Klasse, Aspekte, Rüstungen und Magier-Portale: mittlere Maustaste halten, in Richtung Zauber ziehen, loslassen.
-## Version: 0.6.0
+## Version: 0.7.0
 ## X-Curse-Project-ID: 1864898
 ## IconTexture: Interface\Icons\Spell_Holy_WordFortitude
 ## AddonCompartmentFunc: ForeverBuffWheel_OnAddonCompartmentClick
