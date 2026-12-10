@@ -65,6 +65,20 @@ namePos.set("center")
 check("Name: Mitte gespeichert", ForeverBuffWheelDB.namePosition, "center")
 check("Name: Auswahl deutsch", namePos.choices()[2].label, "In der Mitte")
 
+-- Addon-Sammelmenue (Zahnrad an der Karte): die TOC nennt globale Funktionen,
+-- ein Klick oeffnet das Fenster direkt.
+for line in io.lines(ADDONDIR .. "/ForeverBuffWheel.toc") do
+    local fn = line:match("^## AddonCompartmentFunc%a*: *(%S+)")
+    if fn then check("TOC-Funktion vorhanden: " .. fn, type(_G[fn]), "function") end
+end
+check("Fenster zu", ns.Window.IsShown(), false)
+local opened
+local echtesToggle = ns.Window.Toggle
+ns.Window.Toggle = function() opened = true end
+ForeverBuffWheel_OnAddonCompartmentClick()
+ns.Window.Toggle = echtesToggle
+check("Klick im Sammelmenue oeffnet", opened, true)
+
 positions[1].set(0)                          -- Prayer of Fortitude nach rechts
 check("Platz gesetzt", positions[1].get(), 0)
 shows[1].set(false)

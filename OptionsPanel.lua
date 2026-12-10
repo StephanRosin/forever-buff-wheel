@@ -503,3 +503,22 @@ events:SetScript("OnEvent", function()
     ns.optionsCategory = Register(panel)
     ns.optionsPanel = panel
 end)
+
+-- Blizzard's addon compartment (the gear by the map, also Forever Square
+-- Minimap's) lists addons whose TOC names these global functions: a click
+-- there opens the window directly, not the page with its button.
+function ForeverBuffWheel_OnAddonCompartmentClick()
+    Window.Toggle()
+end
+
+function ForeverBuffWheel_OnAddonCompartmentEnter(_, menuButton)
+    if not menuButton then return end
+    GameTooltip:SetOwner(menuButton, "ANCHOR_LEFT")
+    GameTooltip:SetText(L.ADDON_NAME)
+    GameTooltip:AddLine(L.BUTTON_CLICK, 1, 1, 1)
+    GameTooltip:Show()
+end
+
+function ForeverBuffWheel_OnAddonCompartmentLeave(_, menuButton)
+    if menuButton and GameTooltip:IsOwned(menuButton) then GameTooltip:Hide() end
+end

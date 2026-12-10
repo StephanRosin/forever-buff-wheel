@@ -2,9 +2,12 @@
 ## Title: Forever Buff Wheel
 ## Notes: Radial menu for priest buffs: hold the middle mouse button, group buffs on top, single-target buffs below.
 ## Notes-deDE: Radialmenü für Priester-Buffs: mittlere Maustaste halten, oben die Gruppenbuffs, unten dieselben für ein Ziel.
-## Version: 0.5.0
+## Version: 0.5.1
 ## X-Curse-Project-ID: 1864898
 ## IconTexture: Interface\Icons\Spell_Holy_WordFortitude
+## AddonCompartmentFunc: ForeverBuffWheel_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: ForeverBuffWheel_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: ForeverBuffWheel_OnAddonCompartmentLeave
 ## SavedVariables: ForeverBuffWheelDB
 
 Locales\enUS.lua
