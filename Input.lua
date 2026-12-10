@@ -145,6 +145,24 @@ local function kennung(spell)
     return spellIDs[spell] or spell
 end
 
+-- Zeigt die Abklingzeit des Zaubers (meist die globale) im Cooldown-Rahmen.
+-- Forever gibt Start und Dauer als Secret; nur das Duration-Objekt darf an den
+-- Rahmen, rechnen darf das Addon damit nicht.
+function Api.ShowCooldown(cd, spell)
+    if C_Spell and type(C_Spell.GetSpellCooldownDuration) == "function"
+       and cd.SetCooldownFromDurationObject then
+        local dur = C_Spell.GetSpellCooldownDuration(kennung(spell))
+        if dur then cd:SetCooldownFromDurationObject(dur) else cd:Clear() end
+        return
+    end
+    if type(GetSpellCooldown) == "function" then
+        local start, duration = GetSpellCooldown(spell)
+        if issecretvalue and (issecretvalue(start) or issecretvalue(duration)) then
+            cd:Clear()      -- rechnen verboten, ein Duration-Objekt gibt es hier nicht
+        elseif start and duration and duration > 0 then cd:SetCooldown(start, duration) else cd:Clear() end
+    end
+end
+
 function Api.Texture(spell)
     if C_Spell and type(C_Spell.GetSpellTexture) == "function" then
         return C_Spell.GetSpellTexture(kennung(spell))
@@ -178,8 +196,9 @@ local function Plain(v)
     return v
 end
 
--- Keiner der Buffs hat eine eigene Abklingzeit, deshalb keine Abfrage:
--- Forever gibt sie als Secret zurueck, und ein Vergleich warf im Spiel.
+-- Castbar oder nicht haengt nicht an der Abklingzeit: Forever gibt sie als
+-- Secret zurueck, und ein Vergleich warf im Spiel. Angezeigt wird sie trotzdem
+-- (Api.ShowCooldown).
 local function Castable(spell)
     local usable, noMana = Api.IsUsable(spell)
     usable, noMana = Plain(usable), Plain(noMana)
@@ -197,6 +216,7 @@ local function BuildVisible()
                 spell   = e.spell,
                 label   = e.spell,
                 texture = Api.Texture(e.spell),
+                showCooldown = function(cd) Api.ShowCooldown(cd, e.spell) end,
                 usable  = Castable(e.spell),
             }
         end
@@ -394,7 +414,7 @@ end
 local events = CreateFrame("Frame")
 -- SPELLS_CHANGED deckt auch das Erlernen neuer Zauber ab; ein zusaetzliches
 -- LEARNED_SPELL_IN_TAB braucht es dafuer nicht.
-SafeRegister(events, "PLAYER_LOGIN", "PLAYER_REGEN_ENABLED", "SPELLS_CHANGED")
+SafeRegister(events, "PLAYER_LOGIN", "PLAYER_REGEN_ENABLED", "SPELLS_CHANGED", "SPELL_UPDATE_COOLDOWN")
 events:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_LOGIN" then
         ForeverBuffWheelDB = ForeverBuffWheelDB or {}
@@ -428,6 +448,9 @@ events:SetScript("OnEvent", function(_, event)
             RestoreFallbackAttribute()
             ApplyBinding()
         end
+
+    elseif event == "SPELL_UPDATE_COOLDOWN" then
+        if open then ns.Wheel:RefreshCooldowns() end
 
     else -- SPELLS_CHANGED
         if isPriest then RefreshKnownSpells() end
@@ -546,6 +569,7 @@ function ns.Fassung()
         { "Zauberbuch",  "C_SpellBook.GetNumSpellBookSkillLines", "GetNumSpellTabs" },
         { "Zaubername",  "C_SpellBook.GetSpellBookItemName",      "GetSpellBookItemName" },
         { "Symbol",      "C_Spell.GetSpellTexture",               "GetSpellTexture" },
+        { "Abklingzeit", "C_Spell.GetSpellCooldownDuration",      "GetSpellCooldown" },
         { "Verwendbar",  "C_Spell.IsSpellUsable",                 "IsUsableSpell" },
     }
     local function hat(pfad)

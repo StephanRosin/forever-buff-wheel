@@ -31,6 +31,11 @@ local function CreateSlice(parent)
     s.icon = s:CreateTexture(nil, "ARTWORK")
     s.icon:SetAllPoints(true)
 
+    -- Abklingzeit (vor allem die globale) als Uhrzeiger-Schatten ueber dem Icon.
+    s.cooldown = CreateFrame("Cooldown", nil, s, "CooldownFrameTemplate")
+    s.cooldown:SetAllPoints(true)
+    if s.cooldown.SetHideCountdownNumbers then s.cooldown:SetHideCountdownNumbers(true) end
+
     s.glow = s:CreateTexture(nil, "OVERLAY")
     s.glow:SetPoint("CENTER")
     s.glow:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
@@ -138,6 +143,7 @@ function Wheel:Open(entries, cx, cy)
                 s:SetAlpha(1)
             end
             s.glow:Hide()
+            Wheel.ShowCooldown(s, e)
             s:Show()
         else
             s:Hide()
@@ -149,6 +155,19 @@ function Wheel:Open(entries, cx, cy)
     frame:SetAlpha(0)
     frame:Show()
     self:Update(0, nil)
+end
+
+-- Der Eintrag bringt seine Abfrage mit; Wheel.lua kennt keine Zauber.
+function Wheel.ShowCooldown(s, e)
+    if e.showCooldown then e.showCooldown(s.cooldown) else s.cooldown:Clear() end
+end
+
+-- Neu abfragen, solange das Rad offen ist (SPELL_UPDATE_COOLDOWN).
+function Wheel:RefreshCooldowns()
+    if not (frame and frame:IsShown()) then return end
+    for i, s in ipairs(slices) do
+        if shown[i] then Wheel.ShowCooldown(s, shown[i]) end
+    end
 end
 
 function Wheel:Close()

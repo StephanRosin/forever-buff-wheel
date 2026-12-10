@@ -24,6 +24,20 @@ local function check(label, got, want)
     end
 end
 
+-- Cooldown-Rahmen mitschreiben (das Rad baut sie beim ersten Oeffnen).
+local cds = {}
+local echtesCreateFrame = CreateFrame
+CreateFrame = function(kind, ...)
+    local f = echtesCreateFrame(kind, ...)
+    if kind == "Cooldown" then
+        cds[#cds + 1] = f
+        function f:SetCooldown(s, d) self.cd = s .. "/" .. d end
+        function f:SetCooldownFromDurationObject(o) self.cd = o end
+        function f:Clear() self.cd = nil end
+    end
+    return f
+end
+
 local CX, CY = 500, 500
 -- Druecken am Mittelpunkt, Zeiger um (dx, dy) ziehen, loslassen; gibt den gecasteten Zauber.
 local function flick(dx, dy)
@@ -89,6 +103,22 @@ GetSpellCooldown = function() return SECRET, SECRET end
 ForeverBuffWheelDB.key = "BUTTON3"
 check("Secret: castet trotzdem", flick(-70, -70), "Inner Fire")
 IsUsableSpell, issecretvalue = echt, nil
+
+-- GCD im Rad: alter Client ueber GetSpellCooldown, Forever ueber das Duration-Objekt
+GetSpellCooldown = function() return 1000, 1.5 end
+M.state.cursor = { CX, CY }
+button:GetScript("PreClick")(button, "LeftButton", true)
+check("GCD alt: Rahmen gefuellt", cds[1] and cds[1].cd, "1000/1.5")
+local DAUER = {}
+C_Spell = { GetSpellCooldownDuration = function() return DAUER end }
+events:GetScript("OnEvent")(events, "SPELL_UPDATE_COOLDOWN")
+check("GCD Forever: Duration-Objekt", cds[1].cd, DAUER)
+C_Spell = nil
+GetSpellCooldown = function() return 0, 0 end
+events:GetScript("OnEvent")(events, "SPELL_UPDATE_COOLDOWN")
+check("kein GCD: Rahmen leer", cds[1].cd, nil)
+button:GetScript("PreClick")(button, "LeftButton", false)
+button:GetScript("PostClick")(button, "LeftButton", false)
 
 -- Im Kampf oeffnet nichts und das Attribut bleibt
 M.state.inCombat = true
