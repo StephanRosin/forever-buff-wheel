@@ -1,0 +1,1 @@
+A radial menu for priest buffs: hold the middle mouse button, flick toward a buff, let go. Group buffs on top, single-target buffs below, Inner Fire on the side.

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="70%">
+      <stop offset="0" stop-color="#2a3346"/><stop offset="0.6" stop-color="#151a26"/><stop offset="1" stop-color="#0a0d14"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff2b0"/><stop offset="0.35" stop-color="#e8c25a"/>
+      <stop offset="0.7" stop-color="#a87a22"/><stop offset="1" stop-color="#6e4c12"/>
+    </linearGradient>
+    <linearGradient id="slot" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2c3346"/><stop offset="1" stop-color="#121621"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff0a0"/><stop offset="0.5" stop-color="#ff9a2a"/><stop offset="1" stop-color="#c22a0a"/>
+    </linearGradient>
+    <radialGradient id="disc" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#000" stop-opacity="0.65"/><stop offset="1" stop-color="#000" stop-opacity="0.35"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#000" flood-opacity="0.7"/>
+    </filter>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="72" fill="url(#bg)"/>
+  <!-- the wheel: dark disc, group buffs on top, single buffs below, Inner Fire right -->
+  <circle cx="256" cy="262" r="205" fill="url(#disc)"/>
+  <line x1="256" y1="262" x2="256" y2="170" stroke="#ffe27a" stroke-width="5" stroke-linecap="round" opacity="0.85"/>
+  <circle cx="256" cy="262" r="12" fill="url(#gold)"/>
+    <circle cx="149.9" cy="155.9" r="41" fill="url(#gold)" filter="url(#shadow)"/>
+  <circle cx="149.9" cy="155.9" r="36" fill="url(#slot)"/>
+  <path transform="translate(137.58398282201787 161.63398282201786) scale(0.5225)" d="M0 -20 L17 -13 C17 6 10 15 0 21 C-10 15 -17 6 -17 -13 Z" fill="url(#gold)" stroke="#5a3d0e" stroke-width="2"/>
+  <path transform="translate(162.28398282201786 161.63398282201786) scale(0.5225)" d="M0 -20 L17 -13 C17 6 10 15 0 21 C-10 15 -17 6 -17 -13 Z" fill="url(#gold)" stroke="#5a3d0e" stroke-width="2"/>
+  <path transform="translate(149.93398282201787 146.43398282201787) scale(0.5225)" d="M0 -20 L17 -13 C17 6 10 15 0 21 C-10 15 -17 6 -17 -13 Z" fill="url(#gold)" stroke="#5a3d0e" stroke-width="2"/>
+  <circle cx="256.0" cy="112.0" r="49" fill="url(#gold)" filter="url(#shadow)"/>
+  <circle cx="256.0" cy="112.0" r="44" fill="url(#slot)"/>
+  <circle cx="256.0" cy="112.0" r="56" fill="none" stroke="#ffe27a" stroke-width="4" opacity="0.8" filter="url(#glow)"/>
+  <polygon transform="translate(241.05 118.9) scale(0.6325)" points="0.0,-21.0 -3.1,-7.4 -14.8,-14.8 -7.4,-3.1 -21.0,-0.0 -7.4,3.1 -14.8,14.8 -3.1,7.4 -0.0,21.0 3.1,7.4 14.8,14.8 7.4,3.1 21.0,0.0 7.4,-3.1 14.8,-14.8 3.1,-7.4" fill="#bfe6ff" stroke="#2a5a8a" stroke-width="1.5"/>
+  <polygon transform="translate(270.95 118.9) scale(0.6325)" points="0.0,-21.0 -3.1,-7.4 -14.8,-14.8 -7.4,-3.1 -21.0,-0.0 -7.4,3.1 -14.8,14.8 -3.1,7.4 -0.0,21.0 3.1,7.4 14.8,14.8 7.4,3.1 21.0,0.0 7.4,-3.1 14.8,-14.8 3.1,-7.4" fill="#bfe6ff" stroke="#2a5a8a" stroke-width="1.5"/>
+  <polygon transform="translate(256.0 100.5) scale(0.6325)" points="0.0,-21.0 -3.1,-7.4 -14.8,-14.8 -7.4,-3.1 -21.0,-0.0 -7.4,3.1 -14.8,14.8 -3.1,7.4 -0.0,21.0 3.1,7.4 14.8,14.8 7.4,3.1 21.0,0.0 7.4,-3.1 14.8,-14.8 3.1,-7.4" fill="#bfe6ff" stroke="#2a5a8a" stroke-width="1.5"/>
+  <circle cx="362.1" cy="155.9" r="41" fill="url(#gold)" filter="url(#shadow)"/>
+  <circle cx="362.1" cy="155.9" r="36" fill="url(#slot)"/>
+  <path transform="translate(349.7160171779821 161.63398282201786) scale(0.5225)" d="M6 -20 A21 21 0 1 0 6 20 A15 15 0 1 1 6 -20 Z" fill="#c79cff" stroke="#3a1a6a" stroke-width="2"/>
+  <path transform="translate(374.41601717798216 161.63398282201786) scale(0.5225)" d="M6 -20 A21 21 0 1 0 6 20 A15 15 0 1 1 6 -20 Z" fill="#c79cff" stroke="#3a1a6a" stroke-width="2"/>
+  <path transform="translate(362.06601717798213 146.43398282201787) scale(0.5225)" d="M6 -20 A21 21 0 1 0 6 20 A15 15 0 1 1 6 -20 Z" fill="#c79cff" stroke="#3a1a6a" stroke-width="2"/>
+  <circle cx="149.9" cy="368.1" r="41" fill="url(#gold)" filter="url(#shadow)"/>
+  <circle cx="149.9" cy="368.1" r="36" fill="url(#slot)"/>
+  <path transform="translate(149.93398282201787 368.06601717798213) scale(0.95)" d="M0 -20 L17 -13 C17 6 10 15 0 21 C-10 15 -17 6 -17 -13 Z" fill="url(#gold)" stroke="#5a3d0e" stroke-width="2"/>
+  <circle cx="256.0" cy="412.0" r="41" fill="url(#gold)" filter="url(#shadow)"/>
+  <circle cx="256.0" cy="412.0" r="36" fill="url(#slot)"/>
+  <polygon transform="translate(255.99999999999997 412.0) scale(0.95)" points="0.0,-21.0 -3.1,-7.4 -14.8,-14.8 -7.4,-3.1 -21.0,-0.0 -7.4,3.1 -14.8,14.8 -3.1,7.4 -0.0,21.0 3.1,7.4 14.8,14.8 7.4,3.1 21.0,0.0 7.4,-3.1 14.8,-14.8 3.1,-7.4" fill="#bfe6ff" stroke="#2a5a8a" stroke-width="1.5"/>
+  <circle cx="362.1" cy="368.1" r="41" fill="url(#gold)" filter="url(#shadow)"/>
+  <circle cx="362.1" cy="368.1" r="36" fill="url(#slot)"/>
+  <path transform="translate(362.0660171779821 368.06601717798213) scale(0.95)" d="M6 -20 A21 21 0 1 0 6 20 A15 15 0 1 1 6 -20 Z" fill="#c79cff" stroke="#3a1a6a" stroke-width="2"/>
+  <circle cx="406.0" cy="262.0" r="41" fill="url(#gold)" filter="url(#shadow)"/>
+  <circle cx="406.0" cy="262.0" r="36" fill="url(#slot)"/>
+  <path transform="translate(406.0 262.0) scale(0.95)" d="M0 -22 C12 -8 16 2 12 12 C9 19 4 22 0 22 C-4 22 -9 19 -12 12 C-15 3 -8 -4 -4 -12 C-3 -4 0 0 3 2 C6 -6 3 -14 0 -22 Z" fill="url(#flame)" stroke="#6a1a06" stroke-width="2"/>
+</svg>
