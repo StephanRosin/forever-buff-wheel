@@ -44,6 +44,7 @@ local function newWidget(name)
     function w:GetHeight() return 20 end
     function w:GetStringWidth() return 50 end
     function w:GetVerticalScroll() return 0 end
+    function w:GetFrameLevel() return 1 end
     function w:CreateTexture() return newWidget() end
     function w:CreateMaskTexture()
         local m = newWidget()

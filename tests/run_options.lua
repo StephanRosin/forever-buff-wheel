@@ -58,6 +58,13 @@ check("Taste gebunden", M.bindings["CTRL-BUTTON4"], "ForeverBuffWheelCastButton"
 key.set(nil)
 check("Taste entfernt", key.get(), nil)
 
+local namePos
+for _, o in ipairs(spec) do if o.label == "OPT_NAME_POSITION" then namePos = o end end
+check("Name: Standard unten", namePos.get(), "below")
+namePos.set("center")
+check("Name: Mitte gespeichert", ForeverBuffWheelDB.namePosition, "center")
+check("Name: Auswahl deutsch", namePos.choices()[2].label, "In der Mitte")
+
 positions[1].set(0)                          -- Prayer of Fortitude nach rechts
 check("Platz gesetzt", positions[1].get(), 0)
 shows[1].set(false)

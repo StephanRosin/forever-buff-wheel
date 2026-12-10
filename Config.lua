@@ -49,6 +49,7 @@ ns.ui = {
     -- "texture" = Minimap-Textur (pixelt beim Hochskalieren)
     -- "none"    = kein Hintergrund
     backdropStyle = "mask",
+    namePosition  = "below",   -- "below" = unter dem Rad, "center" = in der Mitte
 }
 
 ns.DEFAULT_KEY = "BUTTON3"

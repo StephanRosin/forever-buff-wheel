@@ -25,7 +25,7 @@ local function check(label, got, want)
 end
 
 -- Cooldown-Rahmen mitschreiben (das Rad baut sie beim ersten Oeffnen).
-local cds = {}
+local cds, textOnCooldown = {}, false
 local echtesCreateFrame = CreateFrame
 CreateFrame = function(kind, ...)
     local f = echtesCreateFrame(kind, ...)
@@ -34,6 +34,8 @@ CreateFrame = function(kind, ...)
         function f:SetCooldown(s, d) self.cd = s .. "/" .. d end
         function f:SetCooldownFromDurationObject(o) self.cd = o end
         function f:Clear() self.cd = nil end
+        -- Ein Cooldown-Rahmen blendet sich ohne Abklingzeit aus: kein Text darauf.
+        function f:CreateFontString() textOnCooldown = true; return M.newWidget() end
     end
     return f
 end
@@ -136,6 +138,8 @@ check("PoF Rang 2: Sacred Candle", zaehle("Prayer of Fortitude"), 42)
 check("Einzelbuff ohne Reagenz", zaehle("Power Word: Fortitude"), nil)
 M.state.items[17029] = nil
 check("keine Kerzen: 0", zaehle("Prayer of Fortitude"), 0)
+
+check("kein Text am Cooldown-Rahmen", textOnCooldown, false)
 
 -- Im Kampf oeffnet nichts und das Attribut bleibt
 M.state.inCombat = true

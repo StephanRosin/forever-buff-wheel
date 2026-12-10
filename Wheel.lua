@@ -37,7 +37,12 @@ local function CreateSlice(parent)
     if s.cooldown.SetHideCountdownNumbers then s.cooldown:SetHideCountdownNumbers(true) end
 
     -- Reagenzien der Gruppenbuffs, unten rechts wie auf einer Aktionsleiste.
-    s.count = s.cooldown:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+    -- Eigene Ebene ueber dem Schatten: Ein Cooldown-Rahmen blendet sich ohne
+    -- laufende Abklingzeit aus und naehme die Zahl mit.
+    s.overlay = CreateFrame("Frame", nil, s)
+    s.overlay:SetAllPoints(true)
+    s.overlay:SetFrameLevel(s.cooldown:GetFrameLevel() + 2)
+    s.count = s.overlay:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     s.count:SetPoint("BOTTOMRIGHT", s, "BOTTOMRIGHT", -2, 2)
 
     s.glow = s:CreateTexture(nil, "OVERLAY")
@@ -111,12 +116,6 @@ local function Build()
     Wheel:SetBackdropStyle(ui.backdropStyle)
 
     nameText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    -- Abstand aus der Icon-Groesse ableiten: das hervorgehobene Icon unten
-    -- reicht bis radius + iconSelected/2 und wuerde den Text
-    -- sonst ueberdecken.
-    nameText:SetPoint("CENTER", frame, "CENTER", 0,
-                      -(ui.radius + ui.iconSelected / 2 + 24))
-
     for i = 1, #ns.defaults do
         slices[i] = CreateSlice(frame)
     end
@@ -157,6 +156,17 @@ function Wheel:Open(entries, cx, cy)
     end
 
     backdrop:SetAlpha(ui.backdropAlpha)   -- kann sich in den Optionen geaendert haben
+
+    -- Name in der Mitte oder unter dem Rad. Unten: Abstand aus der Icon-Groesse,
+    -- sonst ueberdeckt ihn das hervorgehobene untere Icon.
+    nameText:ClearAllPoints()
+    if ui.namePosition == "center" then
+        nameText:SetPoint("CENTER", frame, "CENTER", 0, 0)
+        nameText:SetWidth(2 * (ui.radius - ui.iconSelected / 2) - 8)
+    else
+        nameText:SetPoint("CENTER", frame, "CENTER", 0, -(ui.radius + ui.iconSelected / 2 + 24))
+        nameText:SetWidth(0)
+    end
     nameText:SetText("")
     frame:SetAlpha(0)
     frame:Show()

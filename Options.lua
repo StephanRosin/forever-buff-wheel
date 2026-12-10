@@ -39,6 +39,7 @@ ns.On("PLAYER_LOGIN", function()
         if type(db[key]) == "number" then ui[key] = db[key] end
     end
     if db.backdropStyle then ui.backdropStyle = db.backdropStyle end
+    if db.namePosition then ui.namePosition = db.namePosition end
 
     local spec = {
         { type = "tab", label = "TAB_GENERAL" },
@@ -55,6 +56,12 @@ ns.On("PLAYER_LOGIN", function()
         slider("iconSize", "OPT_ICON", 24, 80),
         slider("iconSelected", "OPT_ICON_SELECTED", 24, 110),
         slider("deadZone", "OPT_DEADZONE", 0, 100),
+        { type = "select", label = "OPT_NAME_POSITION",
+          choices = function()
+              return { { value = "below", label = L.NAME_BELOW }, { value = "center", label = L.NAME_CENTER } }
+          end,
+          get = function() return ui.namePosition end,
+          set = function(v) ui.namePosition = v; db.namePosition = v end },
         { type = "header", label = "OPT_BACKDROP" },
         slider("backdropAlpha", "OPT_BACKDROP_ALPHA", 0, 100, 100),
         { type = "check", label = "OPT_BACKDROP_MASK",
