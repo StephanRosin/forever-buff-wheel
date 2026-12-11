@@ -8,6 +8,8 @@ A radial menu for your class buffs: hold the middle mouse button, flick toward a
 
 Buffs, armors, aspects and portals tend to fill whole action bars that you only touch once every half hour. Forever Buff Wheel puts them on one key. Hold it and a wheel opens at your cursor. Move toward the spell you want and let go to cast it.
 
+![Forever Buff Wheel](https://media.forgecdn.net/attachments/2377/216/buffwheel-gif.gif)
+
 ## How it works
 - **Hold, flick, release.** Let go in the middle to cancel.
 - Casts the **highest rank you know**, on your friendly target or on yourself if you have none.
