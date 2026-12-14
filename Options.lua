@@ -40,6 +40,18 @@ local function slotChoices()
     return list
 end
 
+-- "Zuletzt gewaehlt" und jeder gelernte Zauber der eigenen Klasse und Fraktion.
+local LAST = "last"
+local function combatChoices()
+    local list = { { value = LAST, label = L.COMBAT_LAST } }
+    for _, d in ipairs(ns.defaults) do
+        local id = ns.ForMyFaction(d) and ns.Api.HighestKnown(ns.FormsOf(d))
+        local name = id and ns.Api.Name(id)
+        if name then list[#list + 1] = { value = d.key, label = name } end
+    end
+    return list
+end
+
 local function buffRows(page, d)
     page[#page + 1] = { type = "header", label = function() return ns.EntryName(ns.FormsOf(d)) or d.key end,
         -- Das Zaubersymbol: hoechster gelernter Rang, sonst der erste.
@@ -75,6 +87,10 @@ ns.On("PLAYER_LOGIN", function()
               -- Im Kampf gesperrt; PLAYER_REGEN_ENABLED holt es nach.
               if not ns.ApplyBinding() then ns.Print(L.MSG_KEY_COMBAT) end
           end },
+        { type = "select", label = "OPT_COMBAT", choices = combatChoices,
+          get = function() return ns.CombatKey() or LAST end,
+          -- Im Kampf gesperrt; PLAYER_REGEN_ENABLED setzt den Zauber danach.
+          set = function(v) ns.SetCombatKey(v ~= LAST and v or nil); ns.ApplyCombatSpell() end },
         { type = "header", label = "OPT_SIZES", icon = "IconSizes" },
         slider("radius", "OPT_RADIUS", 60, 200),
         slider("outerRadius", "OPT_OUTER_RADIUS", 120, 320),

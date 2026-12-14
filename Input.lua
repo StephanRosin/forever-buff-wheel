@@ -16,8 +16,9 @@ Uebernommen aus SummonWheel. Der Ablauf:
   abgefragt: die Taste darf auch eine Tastaturtaste sein.
 
 Kampf: Attribute und Bindings sind waehrend InCombatLockdown() gesperrt.
-Deshalb gilt die Invariante, dass bei geschlossenem Rad IMMER der zuletzt
-gewaehlte Buff im Attribut steht; im Kampf castet die Taste ihn direkt.
+Deshalb gilt die Invariante, dass bei geschlossenem Rad IMMER der
+Kampfzauber im Attribut steht (ns.CombatSpell: fest eingestellt oder der
+zuletzt gewaehlte); im Kampf castet die Taste ihn direkt.
 -----------------------------------------------------------------------------]]
 
 local ADDON, ns = ...
@@ -159,6 +160,21 @@ function ns.EntryName(forms)
             if name then return name end
         end
     end
+end
+
+-- Was die Taste im Kampf castet: der fest eingestellte Zauber (hoechster
+-- gelernter Rang), sonst der zuletzt gewaehlte. Ist der feste noch nicht
+-- gelernt oder sein Name noch nicht geladen, gilt ebenfalls der letzte.
+function ns.CombatSpell()
+    local key = ns.CombatKey()
+    for _, d in ipairs(key and ns.defaults or {}) do
+        if d.key == key then
+            local id = Api.HighestKnown(ns.FormsOf(d))
+            local name = id and Api.Name(id)
+            if name then return name end
+        end
+    end
+    return ns.Fallback()
 end
 
 local function BuildVisible()
@@ -341,7 +357,7 @@ castButton:SetScript("PostClick", function(self, button, down)
     if down then return end
     CloseWheel()
     if InCombatLockdown() then return end
-    SetCastSpell(self, ns.Fallback())
+    SetCastSpell(self, ns.CombatSpell())
 end)
 
 -- --------------------------------------------------------------------------
@@ -358,9 +374,10 @@ local function ApplyBinding()
 end
 
 local function RestoreFallbackAttribute()
-    if InCombatLockdown() or not ns.Fallback() then return end
-    SetCastSpell(castButton, ns.Fallback())
+    if InCombatLockdown() or not ns.CombatSpell() then return end
+    SetCastSpell(castButton, ns.CombatSpell())
 end
+ns.ApplyCombatSpell = RestoreFallbackAttribute
 
 -- RegisterEvent wirft bei einem unbekannten Event-Namen einen FEHLER und
 -- bricht damit den gesamten Rest der Datei ab -- also auch SetScript("OnEvent")
@@ -507,7 +524,7 @@ SlashCmdList["FOREVERBUFFWHEEL"] = function(msg)
         local path = ns.PortraitPath(race, class, sex)
         Say(path and L.STATUS_PORTRAIT:format(path:match("[^\\]+$"))
             or L.STATUS_NO_PORTRAIT:format(tostring(race), tostring(class)))
-        Say(L.STATUS_COUNT:format(#visible, tostring(ns.Fallback() or "-")))
+        Say(L.STATUS_COUNT:format(#visible, tostring(ns.CombatSpell() or "-")))
         for _, e in ipairs(visible) do
             Say(("  %s  (%s)  %s"):format(e.label, ns.SlotLabel(e.ring .. e.angle),
                 e.usable and L.STATUS_READY or L.STATUS_BLOCKED))

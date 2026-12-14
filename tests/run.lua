@@ -74,6 +74,20 @@ button:GetScript("PreClick")(button, "LeftButton", false)
 button:GetScript("PostClick")(button, "LeftButton", false)
 check("Fallback = letzter Buff", M.attributes.macrotext, "/cast Inner Fire")
 
+-- Fester Kampfzauber: das Rad castet weiter, was gewaehlt wird, die Taste
+-- steht danach aber auf dem festen Zauber.
+ns.SetCombatKey("fort")
+ns.ApplyCombatSpell()
+check("fest: sofort im Attribut", M.attributes.macrotext, "/cast Power Word: Fortitude")
+check("fest: Rad castet die Wahl", flick(100, 0), "Inner Fire")
+check("fest: danach wieder der feste", M.attributes.macrotext, "/cast Power Word: Fortitude")
+check("fest: letzter Buff gemerkt", ns.Fallback(), "Inner Fire")
+ns.SetCombatKey("prayerSpirit")   -- nicht gelernt: der zuletzt gewaehlte
+check("fest, nicht gelernt: letzter", ns.CombatSpell(), "Inner Fire")
+ns.SetCombatKey(nil)
+ns.ApplyCombatSpell()
+check("zuletzt gewaehlt: wieder Inner Fire", M.attributes.macrotext, "/cast Inner Fire")
+
 -- Abschalten
 ns.SetBuffEnabled("fort", false)
 check("abgeschaltet nicht waehlbar", flick(-70, -70) ~= "Power Word: Fortitude", true)

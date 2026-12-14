@@ -33,7 +33,7 @@ Buffs, armors, aspects and portals tend to fill whole action bars that you only 
 - Rogues have no buff spells, so the wheel stays off for them.
 
 ## In combat
-The game does not let addons change what a key casts during combat. Out of combat the wheel works as usual. In combat the key casts the spell you picked last on that class.
+The game does not let addons change what a key casts during combat. Out of combat the wheel works as usual. In combat the key casts the spell you picked last on that class, or a fixed spell of your choice (General page, "In combat the key casts").
 
 ## Make it yours
 - **Any key:** the middle mouse button by default, or mouse button 4 or 5, or a keyboard key, with or without Shift, Ctrl or Alt.

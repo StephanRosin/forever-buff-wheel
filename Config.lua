@@ -276,6 +276,19 @@ function ns.SetFallback(spell)
     db.fallbacks[ns.class] = spell
 end
 
+-- Fest eingestellter Kampfzauber je Klasse (Schluessel eines Eintrags);
+-- nil = der zuletzt gewaehlte (ns.Fallback).
+function ns.CombatKey()
+    local keys = ns.AccountDB().combatKeys
+    return keys and keys[ns.class]
+end
+
+function ns.SetCombatKey(key)
+    local db = ns.AccountDB()
+    db.combatKeys = db.combatKeys or {}
+    db.combatKeys[ns.class] = key
+end
+
 -- Standard: mittlere Maustaste. Ein Hexenmeister mit SummonWheel hat sie
 -- schon dort belegt; dann bleibt die Taste frei, bis man eine waehlt.
 function ns.DefaultKey()
