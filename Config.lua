@@ -35,6 +35,15 @@ local RUNE_TELEPORT, RUNE_PORTAL = 17031, 17032
 local SYMBOL_OF_KINGS = 21177
 local WILD_BERRIES, WILD_THORNROOT, WILD_QUILLVINE = 17021, 17026, 22148
 
+-- Forever: Talent und die laut SpellLearnSpell mitgelernten Zauber.
+ns.reagentEconomy = { 1225503, 1262636, 1262638, 1262643, 1262647, 1262650, 1262654, 1262662 }
+
+-- Nur Gruppenbuffs, keine Runen fuer Portale und Teleports.
+ns.groupBuffReagents = {
+    [HOLY_CANDLE] = true, [SACRED_CANDLE] = true, [ARCANE_POWDER] = true,
+    [SYMBOL_OF_KINGS] = true, [WILD_BERRIES] = true, [WILD_THORNROOT] = true, [WILD_QUILLVINE] = true,
+}
+
 -- Magier-Staedte: Allianz und Horde teilen sich die Plaetze; oben das Portal,
 -- gespiegelt darunter der Teleport.
 local mage = {

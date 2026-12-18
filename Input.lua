@@ -102,12 +102,20 @@ function Api.HighestKnown(forms)
     end
 end
 
--- Anzahl der Reagenzien fuer diesen Rang; nil ohne Reagenz.
+local function HasReagentEconomy()
+    for _, id in ipairs(ns.reagentEconomy) do
+        if Api.Known(id) then return true end
+    end
+    return false
+end
+
+-- nil blendet die Zahl aus. Mit Reagent Economy entfaellt nur die Warnung bei null.
 function Api.ReagentCount(id, reagent)
     if not reagent then return nil end
     local item = reagent[id] or reagent.default
-    local n = call((C_Item and C_Item.GetItemCount) or GetItemCount, item)
-    return Plain(n) or 0
+    local n = Plain(call((C_Item and C_Item.GetItemCount) or GetItemCount, item)) or 0
+    if n == 0 and ns.groupBuffReagents[item] and HasReagentEconomy() then return nil end
+    return n
 end
 
 -- Zeigt die Abklingzeit des Zaubers (meist die globale) im Cooldown-Rahmen.

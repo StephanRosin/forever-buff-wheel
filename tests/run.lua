@@ -152,6 +152,28 @@ check("Einzelbuff ohne Reagenz", zaehle("fort"), nil)
 M.state.items[17029] = nil
 check("keine Kerzen: 0", zaehle("prayerFort"), 0)
 
+-- Forever: Reagent Economy gilt fuer die rote Null der Gruppenbuffs.
+local gelernt = 1225503
+C_SpellBook = { IsSpellKnown = function(id) return id == gelernt or IsPlayerSpell(id) end }
+check("Talent: keine rote Null", zaehle("prayerFort"), nil)
+M.state.items[17029] = 5
+check("Talent: Vorrat sichtbar", zaehle("prayerFort"), 5)
+M.state.items = {}
+gelernt = 1262636   -- nur der mitgelernte Zauber ist bekannt
+check("Talent: Teilzauber", zaehle("prayerFort"), nil)
+for _, klasse in ipairs({ "PRIEST", "MAGE", "DRUID", "PALADIN" }) do
+    for _, d in ipairs(ns.classBuffs[klasse]) do
+        if d.reagent then
+            local n = Api.ReagentCount(d.ids[1], d.reagent)
+            local reise = d.key:match("^portal") or d.key:match("^teleport")
+            check("Talent: " .. d.key, n, reise and 0 or nil)
+        end
+    end
+end
+gelernt = nil
+check("Talent verlernt: wieder 0", zaehle("prayerFort"), 0)
+C_SpellBook = nil
+
 -- Hoechster Rang, Name aus dem Client, unbekannte ID faellt weg
 check("hoechster Rang", Api.HighestKnown({ { 1243, 1244, 10938 } }), 10938)
 check("Name aus dem Client", Api.Name(10938), "Power Word: Fortitude")
