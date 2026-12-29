@@ -8,6 +8,20 @@ local L, ui = ns.L, ns.ui
 
 local SIZE_KEYS = { "radius", "outerRadius", "iconSize", "iconSelected", "deadZone", "backdropAlpha" }
 
+-- Die gespeicherten Werte nach ns.ui, sonst der Standard; beim Login und wenn
+-- Suite.lua den Speicher ersetzt hat.
+local SHIPPED = {}
+for key, value in pairs(ui) do SHIPPED[key] = value end
+function ns.LoadUI()
+    local db = ns.AccountDB()
+    for _, key in ipairs(SIZE_KEYS) do ui[key] = type(db[key]) == "number" and db[key] or SHIPPED[key] end
+    ui.namePosition = db.namePosition or SHIPPED.namePosition
+    ui.portrait = SHIPPED.portrait
+    if db.portrait ~= nil then ui.portrait = db.portrait end
+    ui.backdropStyle = db.backdropStyle or SHIPPED.backdropStyle
+    if ns.Wheel then ns.Wheel:SetBackdropStyle(ui.backdropStyle) end
+end
+
 -- Ein Wert aus ns.ui, kontoweit gespeichert; wirkt beim naechsten Oeffnen.
 local function slider(key, label, min, max, scale)
     scale = scale or 1
@@ -70,12 +84,7 @@ end
 
 ns.On("PLAYER_LOGIN", function()
     local db = ns.AccountDB()
-    for _, key in ipairs(SIZE_KEYS) do
-        if type(db[key]) == "number" then ui[key] = db[key] end
-    end
-    if db.backdropStyle then ui.backdropStyle = db.backdropStyle end
-    if db.namePosition then ui.namePosition = db.namePosition end
-    if db.portrait ~= nil then ui.portrait = db.portrait end
+    ns.LoadUI()
 
     local spec = {
         { type = "tab", label = "TAB_GENERAL", icon = "IconGeneral" },

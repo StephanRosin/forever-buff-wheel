@@ -306,7 +306,9 @@ function ns.DefaultKey()
     return "BUTTON3"
 end
 
+-- ns.muted (Suite.lua): no key until the next loading.
 function ns.BindingKey()
+    if ns.muted then return nil end
     local k = ns.AccountDB().key
     if k == nil then return ns.DefaultKey() end
     return k ~= false and k or nil      -- false = bewusst keine Taste
